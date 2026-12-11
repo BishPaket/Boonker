@@ -285,8 +285,9 @@ public final class BunkerConfig {
                 .defineInRange("interval", 20, 1, 200);
         ENERGY_AREA_BASE = b.comment("v3 3.3: P_base — потребление области 3×3×3, FE/t.")
                 .defineInRange("areaBase", 10.0, 0.0, 100000.0);
-        ENERGY_AREA_CELLS_PER_FE = b.comment("+1 FE/t к потреблению области за каждые начатые N ячеек объёма сверх 27.")
-                .defineInRange("areaCellsPerFE", 100, 1, 1_000_000);
+        ENERGY_AREA_CELLS_PER_FE = b.comment("+1 FE/t к потреблению области за каждые начатые N ячеек объёма сверх 27",
+                        "(N = 30: 5×5×5 — 14 FE/t, 9×6×9 — 26 FE/t, 14×8×14 — 62 FE/t).")
+                .defineInRange("areaVolumeStep", 30, 1, 1_000_000);
         ENERGY_RESTORE_DELAY = b.comment("v3 3.5: период автоматического включения обесточенной комнаты, тиков.")
                 .defineInRange("restoreDelay", 100, 20, 72000);
         ENERGY_MAX_CABLE_NETWORK = b.comment("v3 4.3: максимум блоков кабеля в одной сети.")
