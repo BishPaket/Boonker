@@ -57,3 +57,10 @@ config="${mod_id}.mixins.json"
     versionRange="*"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    versionRange="[19.21,)"
+    ordering="NONE"
+    side="CLIENT"

@@ -126,6 +126,25 @@ public final class TaczBridge {
         }
     }
 
+    /** Все патроны из загруженных ганпаков, по одному стаку на калибр (для JEI). Нет TACZ — пустой список. */
+    public static List<ItemStack> allAmmo() {
+        List<ItemStack> out = new ArrayList<>();
+        if (!available()) return out;
+        try {
+            Class<?> c = cls("com.tacz.guns.api.item.builder.AmmoItemBuilder");
+            for (Map.Entry<ResourceLocation, Object> e : index("getAllCommonAmmoIndex")) {
+                Object b = c.getMethod("create").invoke(null);
+                b = c.getMethod("setId", ResourceLocation.class).invoke(b, e.getKey());
+                b = c.getMethod("setCount", int.class).invoke(b, 1);
+                ItemStack stack = (ItemStack) c.getMethod("build").invoke(b);
+                if (!stack.isEmpty()) out.add(stack);
+            }
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            fail(ex);
+        }
+        return out;
+    }
+
     /** Случайный обвес — от магазина до тепловизора. */
     public static ItemStack randomAttachment(RandomSource random) {
         if (!available()) return ItemStack.EMPTY;

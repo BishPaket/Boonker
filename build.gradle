@@ -27,7 +27,12 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // JEI (только API для компиляции; в игре JEI необязателен)
+    maven {
+        name = "BlameJared"
+        url = "https://maven.blamejared.com/"
+        content { includeGroup "mezz.jei" }
+    }
 }
 
 base {
@@ -108,6 +113,9 @@ configurations {
 }
 
 dependencies {
+    // JEI: при сборке только API, сам мод JEI в сборке сервера необязателен
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

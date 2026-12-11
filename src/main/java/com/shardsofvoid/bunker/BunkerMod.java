@@ -133,6 +133,8 @@ public final class BunkerMod {
         game.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, SelfTest::onServerStarted);
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> BunkerActions.forget(e.getEntity().getUUID()));
         game.addListener(AnvilUpdateEvent.class, BunkerEvents::onAnvilUpdate);
+        // безопасные зоны: ломать и ставить блоки — только операторы
+        com.shardsofvoid.bunker.safezone.SafeZoneProtection.register(game);
 
         game.addListener(RegisterCommandsEvent.class, e -> {
             RadiationCommands.register(e.getDispatcher());
