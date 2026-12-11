@@ -56,7 +56,15 @@ public final class SelfTest {
         }
         BunkerMod.LOGGER.info("BUNKER_SELFTEST features placed {}/12", placed);
 
-        LootTable table = server.reloadableRegistries().getLootTable(BrokenBunkerFeature.LOOT);
+        tallyLoot(server, level, BrokenBunkerFeature.LOOT, "loot");
+        // Переработка лута сундуков (bunker:chest_rework): ванильные таблицы с едой и слитками
+        tallyLoot(server, level, net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, "rework simple_dungeon");
+        tallyLoot(server, level, net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_PLAINS_HOUSE, "rework village_plains_house");
+    }
+
+    private static void tallyLoot(MinecraftServer server, ServerLevel level,
+                                  net.minecraft.resources.ResourceKey<LootTable> key, String label) {
+        LootTable table = server.reloadableRegistries().getLootTable(key);
         Map<String, Integer> tally = new TreeMap<>();
         int rolls = 400;
         for (int i = 0; i < rolls; i++) {
@@ -66,6 +74,6 @@ public final class SelfTest {
                 tally.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
             }
         }
-        BunkerMod.LOGGER.info("BUNKER_SELFTEST loot over {} chests: {}", rolls, tally);
+        BunkerMod.LOGGER.info("BUNKER_SELFTEST {} over {} chests: {}", label, rolls, tally);
     }
 }

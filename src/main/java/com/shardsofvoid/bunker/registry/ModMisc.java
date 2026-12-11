@@ -27,6 +27,10 @@ public final class ModMisc {
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<com.shardsofvoid.bunker.loot.AddPartialItemModifier>> ADD_PARTIAL_ITEM =
             LOOT_MODIFIERS.register("add_partial_item", () -> com.shardsofvoid.bunker.loot.AddPartialItemModifier.CODEC);
+    /** Переработка лута всех генерируемых сундуков: без еды (кроме консервов), свои шансы на патроны, металл, лечение, оружие. */
+    public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
+            com.mojang.serialization.MapCodec<com.shardsofvoid.bunker.loot.ChestReworkModifier>> CHEST_REWORK =
+            LOOT_MODIFIERS.register("chest_rework", () -> com.shardsofvoid.bunker.loot.ChestReworkModifier.CODEC);
 
     public static final DeferredRegister<net.minecraft.world.level.storage.loot.entries.LootPoolEntryType> LOOT_ENTRIES =
             DeferredRegister.create(net.minecraft.core.registries.Registries.LOOT_POOL_ENTRY_TYPE, BunkerMod.MODID);

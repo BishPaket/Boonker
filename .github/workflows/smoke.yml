@@ -23,7 +23,7 @@ jobs:
           BUNKER_SELFTEST=1 ./gradlew runServer > server.log 2>&1 &
           PID=$!
           for i in $(seq 1 180); do
-            if grep -q 'BUNKER_SELFTEST loot' server.log; then echo "selftest done"; break; fi
+            if grep -q 'BUNKER_SELFTEST rework village' server.log; then echo "selftest done"; break; fi
             if ! kill -0 $PID 2>/dev/null; then echo "server exited"; break; fi
             sleep 5
           done
