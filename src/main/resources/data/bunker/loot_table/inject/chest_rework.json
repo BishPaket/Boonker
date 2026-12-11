@@ -1461,11 +1461,6 @@
           "type": "bunker:soft_item",
           "name": "lrtactical:blood_pack",
           "weight": 1
-        },
-        {
-          "type": "bunker:soft_item",
-          "name": "wastelands:rad_away",
-          "weight": 1
         }
       ],
       "conditions": [
@@ -1720,6 +1715,22 @@
         {
           "condition": "minecraft:random_chance",
           "chance": 0.001
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:soft_item",
+          "name": "wastelands:rad_away",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.1
         }
       ]
     }
