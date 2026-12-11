@@ -7,7 +7,7 @@ import com.shardsofvoid.bunker.bunker.BunkerActions;
 import com.shardsofvoid.bunker.bunker.BunkerCommands;
 import com.shardsofvoid.bunker.bunker.BunkerEvents;
 import com.shardsofvoid.bunker.bunker.BunkerManager;
-import com.shardsofvoid.bunker.bunker.BunkerUpgrades;
+import com.shardsofvoid.bunker.bunker.BunkerTree;
 import com.shardsofvoid.bunker.config.BunkerClientConfig;
 import com.shardsofvoid.bunker.config.BunkerConfig;
 import com.shardsofvoid.bunker.config.BunkerStartupConfig;
@@ -138,7 +138,7 @@ public final class BunkerMod {
             RadiationCommands.register(e.getDispatcher());
             BunkerCommands.register(e.getDispatcher());
         });
-        game.addListener(AddReloadListenerEvent.class, e -> e.addListener(new BunkerUpgrades()));
+        game.addListener(AddReloadListenerEvent.class, e -> e.addListener(new BunkerTree()));
         game.addListener(ServerStoppedEvent.class, e -> {
             BunkerManager.clearAll();
             RadiationSystem.clearAll();

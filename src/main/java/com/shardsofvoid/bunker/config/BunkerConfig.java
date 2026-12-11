@@ -54,7 +54,6 @@ public final class BunkerConfig {
     public static final ModConfigSpec.BooleanValue BUNKER_CORE_REQUIRE_UNDERGROUND;
     public static final ModConfigSpec.BooleanValue BUNKER_CORE_KEEP_ON_DEATH;
     public static final ModConfigSpec.IntValue BUNKER_MAX_PER_PLAYER;
-    public static final ModConfigSpec.IntValue BUNKER_VALIDATION_MAX_CELLS;
     public static final ModConfigSpec.IntValue BUNKER_VALIDATION_INTERVAL;
     public static final ModConfigSpec.IntValue BUNKER_VALIDATIONS_PER_TICK;
     public static final ModConfigSpec.IntValue BUNKER_HIGHLIGHT_SECONDS;
@@ -72,14 +71,12 @@ public final class BunkerConfig {
 
     // upgrade
     public static final ModConfigSpec.BooleanValue UPGRADE_REQUIRES_ACTIVE;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends Integer>> EXPANSION_TIER_COST;
-    public static final ModConfigSpec.ConfigValue<String> EXPANSION_TIER_ITEM;
-    public static final ModConfigSpec.IntValue EXPANSION_TIER_BUDGET;
-    public static final ModConfigSpec.IntValue EXPANSION_TIER_HORIZONTAL;
 
     // v3: area
-    public static final ModConfigSpec.IntValue AREA_MAX_HORIZONTAL;
-    public static final ModConfigSpec.IntValue AREA_MAX_VERTICAL;
+    public static final ModConfigSpec.IntValue CORE_CAP_HORIZONTAL;
+    public static final ModConfigSpec.IntValue CORE_CAP_VERTICAL;
+    public static final ModConfigSpec.IntValue ROOM_CAP_HORIZONTAL;
+    public static final ModConfigSpec.IntValue ROOM_CAP_VERTICAL;
 
     // v3: door
     public static final ModConfigSpec.IntValue DOOR_GRACE_SECONDS;
@@ -89,10 +86,8 @@ public final class BunkerConfig {
     // v3: energy
     public static final ModConfigSpec.IntValue ENERGY_INTERVAL;
     public static final ModConfigSpec.DoubleValue ENERGY_AREA_BASE;
-    public static final ModConfigSpec.DoubleValue ENERGY_AREA_PER_CELL;
+    public static final ModConfigSpec.IntValue ENERGY_AREA_CELLS_PER_FE;
     public static final ModConfigSpec.IntValue ENERGY_RESTORE_DELAY;
-    public static final ModConfigSpec.IntValue ENERGY_MAX_PER_TYPE;
-    public static final ModConfigSpec.IntValue ENERGY_MAX_INLETS;
     public static final ModConfigSpec.IntValue ENERGY_MAX_CABLE_NETWORK;
     public static final ModConfigSpec.BooleanValue ENERGY_ACCEPT_FOREIGN;
     public static final ModConfigSpec.IntValue ENERGY_FOREIGN_MAX_RATE;
@@ -236,8 +231,6 @@ public final class BunkerConfig {
                 .define("keepOnDeath", true);
         b.pop();
         b.push("validation");
-        BUNKER_VALIDATION_MAX_CELLS = b.comment("Лимит ячеек заливки, выше которого проверка считается проваленной.")
-                .defineInRange("maxCells", 20000, 100, 1_000_000);
         BUNKER_VALIDATION_INTERVAL = b.comment("Страховочная перепроверка, тиков.")
                 .defineInRange("interval", 200, 20, 72000);
         BUNKER_VALIDATIONS_PER_TICK = b.comment("[доп.] Сколько проверок бункеров за тик на мир, остальные ждут в очереди.")
@@ -264,20 +257,17 @@ public final class BunkerConfig {
         b.push("upgrade");
         UPGRADE_REQUIRES_ACTIVE = b.comment("Улучшать ядро и комнаты можно только в состоянии «Активен».")
                 .define("requiresActive", true);
-        EXPANSION_TIER_COST = b.comment("«Улучшить расширения» (ядро III): цена каждого шага в предметах expansionTierItem.",
-                        "Число элементов — сколько шагов доступно.")
-                .defineList("expansionTierCost", java.util.List.of(2, 4, 6), () -> 2, o -> o instanceof Integer i && i >= 0);
-        EXPANSION_TIER_ITEM = b.comment("Предмет для «Улучшить расширения».").define("expansionTierItem", "minecraft:netherite_ingot");
-        EXPANSION_TIER_BUDGET = b.comment("+ к бюджету расширения каждой области за шаг.").defineInRange("expansionTierBudget", 2, 0, 64);
-        EXPANSION_TIER_HORIZONTAL = b.comment("+ к пределу внутреннего размера по X и Z за шаг (по Y предел не растёт).")
-                .defineInRange("expansionTierHorizontal", 2, 0, 64);
         b.pop();
 
         b.push("area");
-        AREA_MAX_HORIZONTAL = b.comment("v3 1.6: предел внутреннего размера области по X и Z.")
-                .defineInRange("maxHorizontal", 7, 3, 31);
-        AREA_MAX_VERTICAL = b.comment("v3 1.6: предел внутреннего размера области по Y.")
-                .defineInRange("maxVertical", 5, 3, 31);
+        CORE_CAP_HORIZONTAL = b.comment("Потолок внутреннего размера области ядра по X и Z (древо улучшений не поднимет выше).")
+                .defineInRange("coreCapHorizontal", 50, 3, 128);
+        CORE_CAP_VERTICAL = b.comment("Потолок внутреннего размера области ядра по Y.")
+                .defineInRange("coreCapVertical", 16, 3, 64);
+        ROOM_CAP_HORIZONTAL = b.comment("Потолок внутреннего размера комнаты по X и Z.")
+                .defineInRange("roomCapHorizontal", 20, 3, 128);
+        ROOM_CAP_VERTICAL = b.comment("Потолок внутреннего размера комнаты по Y.")
+                .defineInRange("roomCapVertical", 10, 3, 64);
         b.pop();
 
         b.push("door");
@@ -295,14 +285,10 @@ public final class BunkerConfig {
                 .defineInRange("interval", 20, 1, 200);
         ENERGY_AREA_BASE = b.comment("v3 3.3: P_base — потребление области 3×3×3, FE/t.")
                 .defineInRange("areaBase", 10.0, 0.0, 100000.0);
-        ENERGY_AREA_PER_CELL = b.comment("v3 3.3: k — FE/t за каждую ячейку объёма сверх 27.")
-                .defineInRange("areaPerCell", 0.5, 0.0, 10000.0);
+        ENERGY_AREA_CELLS_PER_FE = b.comment("+1 FE/t к потреблению области за каждые начатые N ячеек объёма сверх 27.")
+                .defineInRange("areaCellsPerFE", 200, 1, 1_000_000);
         ENERGY_RESTORE_DELAY = b.comment("v3 3.5: период автоматического включения обесточенной комнаты, тиков.")
                 .defineInRange("restoreDelay", 100, 20, 72000);
-        ENERGY_MAX_PER_TYPE = b.comment("v3 4.2: сколько генераторов одного типа работает на бункер.")
-                .defineInRange("maxPerType", 1, 1, 64);
-        ENERGY_MAX_INLETS = b.comment("v3 4.3: энерговводов на бункер.")
-                .defineInRange("maxInlets", 1, 1, 16);
         ENERGY_MAX_CABLE_NETWORK = b.comment("v3 4.3: максимум блоков кабеля в одной сети.")
                 .defineInRange("maxCableNetwork", 512, 1, 100000);
         ENERGY_ACCEPT_FOREIGN = b.comment("v3 4.4: энерговвод принимает FE других модов (Create Crafts & Additions и т. п.).")

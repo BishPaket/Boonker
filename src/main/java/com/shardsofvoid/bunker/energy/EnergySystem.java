@@ -11,7 +11,6 @@ import com.mojang.authlib.GameProfile;
 import com.shardsofvoid.bunker.bunker.Area;
 import com.shardsofvoid.bunker.bunker.Bunker;
 import com.shardsofvoid.bunker.bunker.BunkerManager;
-import com.shardsofvoid.bunker.bunker.BunkerUpgrades;
 import com.shardsofvoid.bunker.config.BunkerConfig;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -50,7 +49,7 @@ public final class EnergySystem {
             sortByConnection(b, inlets);
             LongOpenHashSet members = new LongOpenHashSet();
             boolean tooBig = false;
-            int limit = Math.min(inlets.size(), BunkerConfig.ENERGY_MAX_INLETS.get());
+            int limit = Math.min(inlets.size(), b.stats().inlets());
             for (int i = 0; i < limit && !tooBig; i++) {
                 LongOpenHashSet found = new LongOpenHashSet();
                 if (!walk(m, inlets.get(i).getBlockPos(), max, found)) tooBig = true;
@@ -116,11 +115,11 @@ public final class EnergySystem {
 
     // ================================================================ потребление (3.3)
 
-    /** P_area = P_base + ⌈(V − 27) × k⌉. */
+    /** P_area = P_base + ⌈(V − 27) / N⌉, N — bunker.energy.areaCellsPerFE (ядро 50×16×50 ≈ 210 FE/t, комната 20×10×20 ≈ 30). */
     public static int areaCost(Area a) {
         double base = BunkerConfig.ENERGY_AREA_BASE.get();
-        double k = BunkerConfig.ENERGY_AREA_PER_CELL.get();
-        return (int) Math.round(base + Math.ceil(Math.max(0, a.volume() - 27) * k));
+        int n = BunkerConfig.ENERGY_AREA_CELLS_PER_FE.get();
+        return (int) Math.round(base + Math.ceil(Math.max(0, a.volume() - 27) / (double) n));
     }
 
     public static int filterUnitCost(Bunker b) {
@@ -164,13 +163,14 @@ public final class EnergySystem {
         Map<MachineKind, List<BunkerMachineBlockEntity>> byKind = new EnumMap<>(MachineKind.class);
         for (BunkerMachineBlockEntity be : members) byKind.computeIfAbsent(be.kind, k -> new ArrayList<>()).add(be);
 
-        BunkerUpgrades.LevelDef coreDef = BunkerUpgrades.core(b.level);
-        int perType = BunkerConfig.ENERGY_MAX_PER_TYPE.get();
+        // лимиты источников и хранилищ — по древу улучшений (узел «Источники энергии»)
+        com.shardsofvoid.bunker.bunker.BunkerTree.Stats stats = b.stats();
+        int perType = stats.generators();
         List<BunkerMachineBlockEntity> furnaces = limit(byKind, MachineKind.FURNACE_GENERATOR, perType);
         List<BunkerMachineBlockEntity> solars = limit(byKind, MachineKind.SOLAR_PANEL, perType);
-        List<BunkerMachineBlockEntity> batteries = limit(byKind, MachineKind.BATTERY, coreDef.maxBatteries());
+        List<BunkerMachineBlockEntity> batteries = limit(byKind, MachineKind.BATTERY, stats.batteries());
         List<BunkerMachineBlockEntity> racks = limit(byKind, MachineKind.CELL_RACK, 1);
-        List<BunkerMachineBlockEntity> inlets = limit(byKind, MachineKind.POWER_INLET, BunkerConfig.ENERGY_MAX_INLETS.get());
+        List<BunkerMachineBlockEntity> inlets = limit(byKind, MachineKind.POWER_INLET, stats.inlets());
         List<BunkerMachineBlockEntity> stations = limit(byKind, MachineKind.SUIT_STATION, BunkerConfig.STATION_MAX_PER_BUNKER.get());
         List<BunkerMachineBlockEntity> fvus = limit(byKind, MachineKind.AIR_FILTER_UNIT, 1);
         List<BunkerMachineBlockEntity> purifiers = limit(byKind, MachineKind.WATER_PURIFIER, 1);
@@ -180,8 +180,8 @@ public final class EnergySystem {
         report.cableTooBig = m.cableTooBig.contains(b.id);
 
         // 2. Выработка.
-        int production = coreDef.generation();
-        report.sources.add(new EnergyReport.Source("core", b.core, production, "working", b.level));
+        int production = stats.generation();
+        report.sources.add(new EnergyReport.Source("core", b.core, production, "working", b.rank("core_power") + 1));
         boolean furnaceIndoor = false;
         for (BunkerMachineBlockEntity be : furnaces) {
             int rate = ((FurnaceGeneratorBlockEntity) be).produce(interval, true);

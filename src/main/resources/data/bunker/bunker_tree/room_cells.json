@@ -1,0 +1,105 @@
+{
+  "icon": "bunker:bunker_room_block",
+  "x": 1,
+  "y": 1,
+  "order": 40,
+  "base": {
+    "room_xz": 5,
+    "room_y": 5
+  },
+  "levels": [
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 8
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 8
+        }
+      ],
+      "effects": {
+        "room_xz": 8,
+        "room_y": 6
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 16
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 16
+        }
+      ],
+      "effects": {
+        "room_xz": 11,
+        "room_y": 7
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 24
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        }
+      ],
+      "requires": {
+        "core_power": 2
+      },
+      "effects": {
+        "room_xz": 14,
+        "room_y": 8
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        }
+      ],
+      "requires": {
+        "core_power": 3
+      },
+      "effects": {
+        "room_xz": 17,
+        "room_y": 9
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 48
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 1
+        }
+      ],
+      "requires": {
+        "core_power": 4
+      },
+      "effects": {
+        "room_xz": 20,
+        "room_y": 10
+      }
+    }
+  ]
+}

@@ -29,16 +29,16 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Интерфейс ядра и блока комнаты (v3, раздел 6). Ядро: «Обзор», «Комнаты», «Энергия», «Жизнеобеспечение», «Размер».
+ * Интерфейс ядра и блока комнаты (v3, раздел 6). Ядро: «Обзор», «Комнаты», «Энергия», «Жизнеобеспечение», «Размер», «Древо».
  * Блок комнаты: «Обзор» и «Размер»; в состоянии «Размещение» — выбор варианта. Все данные и проверки — на сервере.
  */
 public class BunkerScreen extends Screen {
     private static final int W = 330;
     private static final int H = 236;
     private static final int ROW = 11;
-    private static final int[] CORE_TABS = {0, 1, 2, 3, 4};
+    private static final int[] CORE_TABS = {0, 1, 2, 3, 4, 5};
     private static final int[] ROOM_TABS = {0, 4};
-    private static final String[] TAB_KEYS = {"overview", "rooms", "energy", "life", "size"};
+    private static final String[] TAB_KEYS = {"overview", "rooms", "energy", "life", "size", "tree"};
     private static final String[] DIR_KEYS = {"down", "up", "north", "south", "west", "east"};
 
     private BlockPos pos;
@@ -164,6 +164,7 @@ public class BunkerScreen extends Screen {
             switch (tab) {
                 case 1 -> initRooms();
                 case 4 -> initSize();
+                case 5 -> initTree();
                 case 2, 3 -> {}
                 default -> initOverview();
             }
@@ -183,12 +184,12 @@ public class BunkerScreen extends Screen {
         int y = bottomRow();
         boundsButton = addRenderableWidget(Button.builder(boundsLabel(), b -> toggleBounds())
                 .bounds(left + 6, y, 100, 20).build());
-        Button upgrade = Button.builder(Component.translatable("gui.bunker.button.upgrade"), b -> send("upgrade"))
-                .bounds(left + 110, y, 100, 20).build();
-        upgrade.active = data.contains("nextLevel") && data.getBoolean("canUpgrade");
-        if (data.contains("upgradeInfo")) upgrade.setTooltip(Tooltip.create(json("upgradeInfo")));
-        addRenderableWidget(upgrade);
         if (!room) {
+            addRenderableWidget(Button.builder(Component.translatable("gui.bunker.button.tree"), b -> {
+                CompoundTag a = new CompoundTag();
+                a.putInt("tab", 5);
+                send("tab", a);
+            }).bounds(left + 110, y, 100, 20).build());
             Component lock = Component.translatable(data.getBoolean("doorsLocked") ? "gui.bunker.button.doors_locked" : "gui.bunker.button.doors_open");
             Button b = Button.builder(lock, btn -> send("lock")).bounds(left + 214, y, 110, 20).build();
             b.setTooltip(Tooltip.create(Component.translatable("gui.bunker.button.doors.tooltip")));
@@ -358,11 +359,6 @@ public class BunkerScreen extends Screen {
             addRenderableWidget(center);
         }
         int y = bottomRow();
-        Button tier = Button.builder(Component.translatable("gui.bunker.button.expand_tier", data.getInt("tier"), data.getInt("tierMax")),
-                b -> send("expand_tier")).bounds(left + 6, y, 116, 20).build();
-        tier.active = data.getBoolean("canTier");
-        tier.setTooltip(Tooltip.create(json("tierInfo")));
-        addRenderableWidget(tier);
         Button reset = Button.builder(Component.translatable("gui.bunker.button.reset"), b -> send("reset"))
                 .bounds(left + W - 200, y, 94, 20).build();
         reset.active = data.getBoolean("changed");
@@ -385,6 +381,197 @@ public class BunkerScreen extends Screen {
         CompoundTag a = new CompoundTag();
         a.putString("mode", mode);
         send("preset", a);
+    }
+
+    // ---------------------------------------------------------------- древо улучшений
+
+    /** Выбранный узел древа (клиентское состояние). */
+    @Nullable
+    private String selectedNode;
+
+    private ListTag treeNodes() {
+        return data.getList("nodes", Tag.TAG_COMPOUND);
+    }
+
+    @Nullable
+    private CompoundTag selectedNodeTag() {
+        ListTag list = treeNodes();
+        if (list.isEmpty()) return null;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getCompound(i).getString("id").equals(selectedNode)) return list.getCompound(i);
+        }
+        selectedNode = list.getCompound(0).getString("id");
+        return list.getCompound(0);
+    }
+
+    private int treeCols() {
+        int cols = 1;
+        ListTag list = treeNodes();
+        for (int i = 0; i < list.size(); i++) cols = Math.max(cols, list.getCompound(i).getInt("x") + 1);
+        return cols;
+    }
+
+    private int colWidth() {
+        return Math.min(106, (W - 12) / treeCols());
+    }
+
+    private static final int NODE_H = 32;
+    private static final int ROW_H = 38;
+
+    /** Прямоугольник узла: {x, y, w, h}. */
+    private int[] nodeRect(CompoundTag n) {
+        int cw = colWidth();
+        int x = left + 6 + n.getInt("x") * cw;
+        int y = bodyTop() + 2 + n.getInt("y") * ROW_H;
+        return new int[] {x, y, cw - 8, NODE_H};
+    }
+
+    private void initTree() {
+        CompoundTag n = selectedNodeTag();
+        if (n == null) return;
+        boolean maxed = n.getInt("rank") >= n.getInt("max");
+        Button buy = Button.builder(Component.translatable(maxed ? "gui.bunker.upgrade.max" : "gui.bunker.button.upgrade"), b -> {
+            CompoundTag a = new CompoundTag();
+            a.putString("node", n.getString("id"));
+            send("tree", a);
+        }).bounds(left + W - 106, bottomRow(), 100, 20).build();
+        buy.active = !maxed && n.getBoolean("can");
+        if (n.contains("blocker")) buy.setTooltip(Tooltip.create(parse(n.getString("blocker"))));
+        addRenderableWidget(buy);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (tab == 5 && !placing() && button == 0) {
+            ListTag list = treeNodes();
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag n = list.getCompound(i);
+                int[] r = nodeRect(n);
+                if (mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3]) {
+                    selectedNode = n.getString("id");
+                    rebuildWidgets();
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private void renderTree(GuiGraphics g, int mouseX, int mouseY) {
+        ListTag list = treeNodes();
+        if (list.isEmpty()) {
+            g.drawString(font, Component.translatable("gui.bunker.tree.empty"), left + 8, bodyTop() + 4, 0xFFAAAAAA, true);
+            return;
+        }
+        // связи: от требуемого узла к зависимому, ломаной через промежуток между колонками
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag n = list.getCompound(i);
+            int[] to = nodeRect(n);
+            ListTag req = n.getList("requires", Tag.TAG_STRING);
+            for (int k = 0; k < req.size(); k++) {
+                CompoundTag from = null;
+                for (int j = 0; j < list.size(); j++) if (list.getCompound(j).getString("id").equals(req.getString(k))) from = list.getCompound(j);
+                if (from == null) continue;
+                int[] fr = nodeRect(from);
+                int color = from.getInt("rank") > 0 ? 0xFF4A7BA0 : 0xFF3A3A3A;
+                if (fr[0] == to[0]) {
+                    int cx = fr[0] + 6 + k * 3;
+                    g.fill(cx, Math.min(fr[1], to[1]) + NODE_H, cx + 1, Math.max(fr[1], to[1]), color);
+                } else {
+                    int x1 = fr[0] + fr[2], y1 = fr[1] + NODE_H / 2 + k * 2;
+                    int x2 = to[0], y2 = to[1] + NODE_H / 2 + k * 2;
+                    int mx = x2 - 4;
+                    g.fill(x1, y1, mx + 1, y1 + 1, color);
+                    g.fill(mx, Math.min(y1, y2), mx + 1, Math.max(y1, y2) + 1, color);
+                    g.fill(mx, y2, x2, y2 + 1, color);
+                }
+            }
+        }
+        CompoundTag hovered = null;
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag n = list.getCompound(i);
+            int[] r = nodeRect(n);
+            int rank = n.getInt("rank"), max = n.getInt("max");
+            boolean sel = n.getString("id").equals(selectedNode);
+            int border = sel ? 0xFFFFFFFF : rank >= max ? 0xFF7CDB7C : n.getBoolean("locked") ? 0xFF553333 : rank > 0 ? 0xFF4A7BA0 : 0xFF3A3A3A;
+            g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, border);
+            g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], n.getBoolean("locked") ? 0xFF1A1414 : 0xFF161C22);
+            ItemStack icon = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(n.getString("icon"))));
+            g.renderItem(icon, r[0] + 2, r[1] + 2);
+            String title = font.plainSubstrByWidth(parse(n.getString("title")).getString(), r[2] - 22);
+            g.drawString(font, title, r[0] + 20, r[1] + 3, 0xFFFFFFFF, false);
+            g.drawString(font, rank + "/" + max, r[0] + 20, r[1] + 13, rank >= max ? 0xFF7CDB7C : 0xFF8FD3FF, false);
+            // полоска рангов
+            int bw = r[2] - 4;
+            g.fill(r[0] + 2, r[1] + NODE_H - 5, r[0] + 2 + bw, r[1] + NODE_H - 3, 0xFF2A2A2A);
+            if (max > 0) g.fill(r[0] + 2, r[1] + NODE_H - 5, r[0] + 2 + bw * rank / max, r[1] + NODE_H - 3, 0xFF4AA0D0);
+            if (mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3]) hovered = n;
+        }
+
+        // подробности выбранного узла
+        CompoundTag n = selectedNodeTag();
+        int x = left + 8;
+        int y = bodyTop() + 2 + 3 * ROW_H + 2;
+        if (n != null) {
+            MutableComponent head = parse(n.getString("title")).copy().withStyle(ChatFormatting.BOLD)
+                    .append(Component.literal("  " + n.getInt("rank") + "/" + n.getInt("max")).withStyle(ChatFormatting.AQUA));
+            g.drawString(font, head, x, y, 0xFFFFFFFF, true);
+            y += 11;
+            ListTag next = n.getList("next", Tag.TAG_STRING);
+            ListTag now = n.getList("now", Tag.TAG_STRING);
+            if (!next.isEmpty()) {
+                MutableComponent line = Component.translatable("gui.bunker.tree.next").append(" ");
+                for (int i = 0; i < next.size(); i++) line.append(i == 0 ? Component.empty() : Component.literal(", ")).append(parse(next.getString(i)));
+                for (net.minecraft.util.FormattedCharSequence l : font.split(line, W - 16)) {
+                    g.drawString(font, l, x, y, 0xFF8FD3FF, false);
+                    y += 10;
+                }
+            } else if (!now.isEmpty()) {
+                MutableComponent line = Component.translatable("gui.bunker.tree.now").append(" ");
+                for (int i = 0; i < now.size(); i++) line.append(i == 0 ? Component.empty() : Component.literal(", ")).append(parse(now.getString(i)));
+                for (net.minecraft.util.FormattedCharSequence l : font.split(line, W - 16)) {
+                    g.drawString(font, l, x, y, 0xFF7CDB7C, false);
+                    y += 10;
+                }
+            }
+            if (n.contains("blocker") && !data.contains("msg")) {
+                g.drawString(font, parse(n.getString("blocker")), x, y, 0xFFFFC857, false);
+            }
+            // цена — в нижней строке слева от кнопки
+            ListTag cost = n.getList("cost", Tag.TAG_COMPOUND);
+            int ix = x;
+            int iy = bottomRow() + 1;
+            for (int i = 0; i < cost.size(); i++) {
+                CompoundTag c = cost.getCompound(i);
+                ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.getString("item"))),
+                        Math.max(1, Math.min(99, c.getInt("count"))));
+                g.renderItem(stack, ix, iy);
+                String count = c.getInt("have") + "/" + c.getInt("count");
+                g.drawString(font, count, ix + 17, iy + 5, c.getInt("have") >= c.getInt("count") ? 0xFF7CDB7C : 0xFFFF6B6B, false);
+                if (mouseX >= ix && mouseX < ix + 16 && mouseY >= iy && mouseY < iy + 16) {
+                    hovers.add(new HoverText(ix, iy, 16, 16, stack.getHoverName()));
+                }
+                ix += 20 + font.width(count) + 4;
+            }
+        }
+        if (hovered != null) {
+            List<Component> tip = new ArrayList<>();
+            tip.add(parse(hovered.getString("title")).copy().withStyle(ChatFormatting.BOLD));
+            Component desc = parse(hovered.getString("desc"));
+            if (!desc.getString().isEmpty()) tip.add(desc.copy().withStyle(ChatFormatting.GRAY));
+            ListTag now = hovered.getList("now", Tag.TAG_STRING);
+            if (!now.isEmpty()) {
+                tip.add(Component.translatable("gui.bunker.tree.now").withStyle(ChatFormatting.GREEN));
+                for (int i = 0; i < now.size(); i++) tip.add(Component.literal(" ").append(parse(now.getString(i))));
+            }
+            ListTag next = hovered.getList("next", Tag.TAG_STRING);
+            if (!next.isEmpty()) {
+                tip.add(Component.translatable("gui.bunker.tree.next").withStyle(ChatFormatting.AQUA));
+                for (int i = 0; i < next.size(); i++) tip.add(Component.literal(" ").append(parse(next.getString(i))));
+            }
+            if (hovered.contains("blocker")) tip.add(parse(hovered.getString("blocker")).copy().withStyle(ChatFormatting.GOLD));
+            g.renderComponentTooltip(font, tip, mouseX, mouseY);
+        }
     }
 
     private void initPlacing() {
@@ -486,6 +673,7 @@ public class BunkerScreen extends Screen {
                 case 2 -> renderEnergy(g, x, y);
                 case 3 -> renderLife(g, x, y);
                 case 4 -> renderSize(g, x, y);
+                case 5 -> renderTree(g, mouseX, mouseY);
                 default -> renderOverview(g, x, y, mouseX, mouseY);
             }
         }
@@ -553,42 +741,20 @@ public class BunkerScreen extends Screen {
         g.drawString(font, Component.translatable("gui.bunker.sealed").append(": ").append(Component.translatable(data.getString("seal"))),
                 x + 160, y, data.getBoolean("sealed") ? 0xFF7CDB7C : 0xFFFF6B6B, true);
         y += 12;
-        int level = data.getInt("level");
-        g.drawString(font, Component.translatable(room ? "gui.bunker.level.room" : "gui.bunker.level.core", RadiationSystem.roman(level)),
-                x, y, 0xFF8FD3FF, true);
-        if (!room) {
+        if (room) {
+            boolean sealedArea = data.getBoolean("areaSealed");
+            g.drawString(font, Component.translatable(sealedArea ? "gui.bunker.area.sealed" : "gui.bunker.area.leak"), x, y,
+                    sealedArea ? 0xFF7CDB7C : 0xFFFF6B6B, true);
+        } else {
+            int ok = data.getInt("areasSealed"), total = data.getInt("areasTotal");
+            g.drawString(font, Component.translatable("gui.bunker.areas_sealed", ok, total), x, y, ok >= total ? 0xFF7CDB7C : 0xFFFFC857, true);
             g.drawString(font, Component.translatable("gui.bunker.rooms", data.getInt("roomCount"), data.getInt("roomLimit")), x + 160, y,
                     0xFF8FD3FF, true);
         }
-        y += 16;
-
-        if (data.contains("nextLevel")) {
-            g.drawString(font, Component.translatable("gui.bunker.upgrade.to", RadiationSystem.roman(data.getInt("nextLevel"))), x, y,
-                    0xFFFFFFFF, false);
-            y += 11;
-            ListTag cost = data.getList("cost", Tag.TAG_COMPOUND);
-            int ix = x;
-            for (int i = 0; i < cost.size(); i++) {
-                CompoundTag c = cost.getCompound(i);
-                ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.getString("item"))),
-                        Math.max(1, Math.min(99, c.getInt("count"))));
-                g.renderItem(stack, ix, y);
-                String count = c.getInt("have") + "/" + c.getInt("count");
-                g.drawString(font, count, ix, y + 17, c.getInt("have") >= c.getInt("count") ? 0xFF7CDB7C : 0xFFFF6B6B, false);
-                if (mouseX >= ix && mouseX < ix + 16 && mouseY >= y && mouseY < y + 16) {
-                    hovers.add(new HoverText(ix, y, 16, 16, stack.getHoverName()));
-                }
-                ix += Math.max(30, font.width(count) + 6);
-            }
-            if (cost.isEmpty()) g.drawString(font, Component.translatable("gui.bunker.upgrade.free"), x, y + 4, 0xFFAAAAAA, false);
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(json("upgradeInfo"), left + W - 8 - Math.max(ix + 4, x + 160));
-            int ly = y;
-            for (net.minecraft.util.FormattedCharSequence l : lines) {
-                g.drawString(font, l, Math.max(ix + 4, x + 160), ly, data.getBoolean("canUpgrade") ? 0xFF8FD3FF : 0xFFFFC857, false);
-                ly += 10;
-            }
-        } else {
-            g.drawString(font, Component.translatable("gui.bunker.upgrade.max"), x, y, 0xFFAAAAAA, false);
+        y += 14;
+        for (net.minecraft.util.FormattedCharSequence l : font.split(json("summary"), W - 16)) {
+            g.drawString(font, l, x, y, 0xFFAAAAAA, false);
+            y += 10;
         }
     }
 
@@ -614,7 +780,11 @@ public class BunkerScreen extends Screen {
             g.drawString(font, nameStr, x, ry, 0xFFFFFFFF, false);
             hovers.add(new HoverText(x, ry, 92, 9, Component.translatable("gui.bunker.rooms.pos", p.getX(), p.getY(), p.getZ())));
             g.drawString(font, c.getString("size"), x + 96, ry, 0xFFCCCCCC, false);
-            g.drawString(font, RadiationSystem.roman(c.getInt("level")), x + 136, ry, 0xFF8FD3FF, false);
+            if (!"placing".equals(status)) {
+                boolean sealedArea = c.getBoolean("sealed");
+                g.drawString(font, sealedArea ? "✔" : "✘", x + 138, ry, sealedArea ? 0xFF7CDB7C : 0xFFFF6B6B, false);
+                hovers.add(new HoverText(x + 136, ry, 10, 9, Component.translatable(sealedArea ? "gui.bunker.area.sealed" : "gui.bunker.area.leak")));
+            }
             g.drawString(font, c.getInt("fe") + " FE/t", x + 152, ry, 0xFFCCCCCC, false);
             Component st = Component.translatable("gui.bunker.area.status." + status);
             g.drawString(font, font.plainSubstrByWidth(st.getString(), 60), x + 196, ry, color, false);
@@ -781,8 +951,6 @@ public class BunkerScreen extends Screen {
             g.drawString(font, Component.translatable("gui.bunker.size.new", data.getString("draftSize"), data.getInt("draftFe")), x, y,
                     0xFF8FD3FF, true);
         }
-        Component exp = Component.translatable("gui.bunker.size.expansion", data.getInt("used"), data.getInt("budget"));
-        g.drawString(font, exp, left + W - 8 - font.width(exp), y - 11, data.getInt("used") > data.getInt("budget") ? 0xFFFF6B6B : 0xFF7CDB7C, true);
         Component lim = Component.translatable("gui.bunker.size.limits", data.getInt("maxH"), data.getInt("maxV"));
         g.drawString(font, lim, left + W - 8 - font.width(lim), y, 0xFF777777, false);
 

@@ -61,6 +61,7 @@ public final class RadiationSystem {
         int sentArea = Integer.MIN_VALUE;
         String sentAreaName = "";
         boolean sentUnpowered;
+        boolean sentLeaking;
         long lastStaleAirDamage;
     }
 
@@ -256,7 +257,8 @@ public final class RadiationSystem {
      * Жажды здесь нет — её ведёт отдельный мод.
      */
     private static void applyLifeSupport(ServerPlayer player, ZoneInfo zone, int intervalTicks, PlayerState st) {
-        if (zone == null || !BunkerConfig.LIFE_SUPPORT_ENABLED.get()) return;
+        // в негерметичной комнате воздух наружный — эффекты воздуха бункера не действуют
+        if (zone == null || zone.leaking() || !BunkerConfig.LIFE_SUPPORT_ENABLED.get()) return;
         int duration = intervalTicks + 20;
         long now = player.serverLevel().getGameTime();
         double air = zone.bunker().air;
@@ -307,14 +309,15 @@ public final class RadiationSystem {
         float rate = (float) exposure.rate();
         int source = exposure.source().ordinal();
         BunkerManager.ZoneInfo zone = exposure.zone();
-        boolean life = zone != null && BunkerConfig.LIFE_SUPPORT_ENABLED.get();
+        boolean life = zone != null && !zone.leaking() && BunkerConfig.LIFE_SUPPORT_ENABLED.get();
         int air = life ? (int) Math.round(zone.bunker().air) : -1;
         int areaIndex = zone == null ? -1 : zone.area() == zone.bunker().coreArea ? 0 : zone.bunker().roomIndex(zone.area().anchor);
         String areaName = zone == null ? "" : zone.area().name;
-        boolean unpowered = zone != null && !zone.protectedHere();
+        boolean unpowered = zone != null && !zone.protectedHere() && !zone.leaking();
+        boolean leaking = zone != null && zone.leaking();
         boolean changed = st.forceSync
                 || air != st.sentAir || areaIndex != st.sentArea
-                || !areaName.equals(st.sentAreaName) || unpowered != st.sentUnpowered
+                || !areaName.equals(st.sentAreaName) || unpowered != st.sentUnpowered || leaking != st.sentLeaking
                 || Math.abs(dose - st.sentDose) >= 0.01
                 || stage != st.sentStage
                 || Math.abs(rate - st.sentRate) >= 0.001f
@@ -332,8 +335,9 @@ public final class RadiationSystem {
         st.sentArea = areaIndex;
         st.sentAreaName = areaName;
         st.sentUnpowered = unpowered;
+        st.sentLeaking = leaking;
         PacketDistributor.sendToPlayer(player, new RadiationSyncPayload(dose, max, stage, rate, source,
-                air, areaIndex, areaName, unpowered));
+                air, areaIndex, areaName, unpowered, leaking));
     }
 
     // ---------------------------------------------------------------- эффекты стадий

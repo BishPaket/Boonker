@@ -1,0 +1,139 @@
+{
+  "icon": "minecraft:daylight_detector",
+  "x": 0,
+  "y": 1,
+  "order": 20,
+  "base": {
+    "generators": 1,
+    "batteries": 1,
+    "inlets": 1
+  },
+  "levels": [
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 8
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 16
+        }
+      ],
+      "effects": {
+        "generators": 2,
+        "batteries": 2,
+        "inlets": 1
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 16
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 32
+        },
+        {
+          "item": "minecraft:redstone",
+          "count": 16
+        }
+      ],
+      "effects": {
+        "generators": 3,
+        "batteries": 2,
+        "inlets": 2
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 24
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        }
+      ],
+      "requires": {
+        "core_power": 2
+      },
+      "effects": {
+        "generators": 4,
+        "batteries": 3,
+        "inlets": 2
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        }
+      ],
+      "requires": {
+        "core_power": 3
+      },
+      "effects": {
+        "generators": 6,
+        "batteries": 4,
+        "inlets": 3
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 48
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 12
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 1
+        }
+      ],
+      "requires": {
+        "core_power": 4
+      },
+      "effects": {
+        "generators": 8,
+        "batteries": 5,
+        "inlets": 3
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 64
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 16
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        }
+      ],
+      "requires": {
+        "core_power": 5
+      },
+      "effects": {
+        "generators": 10,
+        "batteries": 6,
+        "inlets": 4
+      }
+    }
+  ]
+}

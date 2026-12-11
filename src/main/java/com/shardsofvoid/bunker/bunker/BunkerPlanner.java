@@ -12,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
 
 import com.shardsofvoid.bunker.block.BunkerPartBlock;
 import com.shardsofvoid.bunker.block.BunkerPartBlockEntity;
-import com.shardsofvoid.bunker.config.BunkerConfig;
 import com.shardsofvoid.bunker.config.BunkerConfig.Adjacency;
 import com.shardsofvoid.bunker.energy.EnergySystem;
 import com.shardsofvoid.bunker.item.BunkerRoomItem;
@@ -178,8 +177,9 @@ public final class BunkerPlanner {
         }
         v.message = null;
         List<Area> areas = b.areas();
-        int maxH = BunkerManager.maxHorizontal(b);
-        int maxV = BunkerManager.maxVertical(b);
+        // пределы новой комнаты — по древу улучшений (узел «Ячейки расширения комнат»)
+        int maxH = b.stats().roomXZ();
+        int maxV = b.stats().roomY();
         switch (action) {
             case "target" -> {
                 int step = args.getInt("step") >= 0 ? 1 : -1;
@@ -232,7 +232,6 @@ public final class BunkerPlanner {
                     m.sendHighlight(player, b, true);
                 }
             }
-            case "upgrade" -> upgradeArea(player, m, b, v);
             case "side" -> {
                 int step = args.getInt("step") >= 0 ? 1 : -1;
                 v.side = Math.floorMod(v.side + step, SIDES.length);
@@ -343,9 +342,9 @@ public final class BunkerPlanner {
     /** Проверки формы без мира: лимиты, бюджет, примыкание, пересечения. */
     @Nullable
     private static Component geometryError(BunkerManager m, Bunker b, Area d) {
-        int maxRooms = BunkerUpgrades.maxRooms(b.level);
+        int maxRooms = b.maxRooms();
         if (b.rooms.size() + b.pendingRooms.size() >= maxRooms) return Component.translatable("message.bunker.room.limit", b.rooms.size(), maxRooms);
-        int maxH = BunkerManager.maxHorizontal(b), maxV = BunkerManager.maxVertical(b);
+        int maxH = b.stats().roomXZ(), maxV = b.stats().roomY();
         if (d.innerX() > maxH || d.innerZ() > maxH || d.innerY() > maxV) {
             return Component.translatable("message.bunker.size.axis_limit", maxH, maxV);
         }
@@ -518,10 +517,6 @@ public final class BunkerPlanner {
         Component error = d == null ? Component.translatable("message.bunker.planner.no_draft") : geometryError(m, b, d);
         int roomLevel = roomItemLevel(player, level, b);
         if (error == null && roomLevel == 0) error = Component.translatable("message.bunker.planner.no_room_item");
-        if (error == null) {
-            int budget = BunkerManager.roomBudget(b, roomLevel);
-            if (d.expansionUsed() > budget) error = Component.translatable("message.bunker.size.budget", d.expansionUsed(), budget);
-        }
         Plan plan = error == null ? plan(level, b, d, targetArea(b, v)) : null;
         if (error == null && plan.error() != null) error = plan.error();
         if (error != null) {
@@ -660,54 +655,17 @@ public final class BunkerPlanner {
         v.edit = null;
     }
 
-    private static int levelOfArea(Bunker b, Area a) {
-        return a == b.coreArea ? b.level : a.level;
-    }
-
-    private static List<BunkerUpgrades.Cost> upgradeCost(Bunker b, Area a) {
-        int next = levelOfArea(b, a) + 1;
-        return (a == b.coreArea ? BunkerUpgrades.core(next) : BunkerUpgrades.room(next)).cost();
-    }
-
-    @Nullable
-    private static Component upgradeBlocker(ServerPlayer player, Bunker b, Area a) {
-        if (levelOfArea(b, a) >= 3) return Component.translatable("gui.bunker.upgrade.max");
-        if (BunkerConfig.UPGRADE_REQUIRES_ACTIVE.get() && b.state != Bunker.State.ACTIVE) {
-            return Component.translatable("gui.bunker.upgrade.need_active");
-        }
-        if (!BunkerActions.canPay(player, b, upgradeCost(b, a))) return Component.translatable("gui.bunker.upgrade.not_enough");
-        return null;
-    }
-
-    private static void upgradeArea(ServerPlayer player, BunkerManager m, Bunker b, View v) {
-        Area a = selectedArea(b, v);
-        if (a == null) return;
-        Component blocker = upgradeBlocker(player, b, a);
-        if (blocker == null && !BunkerActions.pay(player, b, upgradeCost(b, a))) blocker = Component.translatable("gui.bunker.upgrade.not_enough");
-        if (blocker != null) {
-            v.message = blocker;
-            v.messageOk = false;
-            return;
-        }
-        int next = levelOfArea(b, a) + 1;
-        if (a == b.coreArea) m.setCoreLevel(b, next);
-        else m.setRoomLevel(b, a.anchor, next);
-        player.serverLevel().playSound(null, v.pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        v.message = Component.translatable("message.bunker.planner.upgraded", EnergySystem.roomName(b, a),
-                com.shardsofvoid.bunker.radiation.RadiationSystem.roman(next));
-        v.messageOk = true;
-    }
-
     private static void writeRooms(CompoundTag d, ServerPlayer player, BunkerManager m, Bunker b, View v, HolderLookup.Provider reg) {
         Area a = selectedArea(b, v);
         if (a == null) return;
         ServerLevel level = player.serverLevel();
         d.putInt("selected", v.selected);
         d.putString("selName", BunkerActions.json(EnergySystem.roomName(b, a), reg));
-        d.putInt("selLevel", levelOfArea(b, a));
         d.putString("selSize", a.sizeText());
         d.putInt("selFe", EnergySystem.areaCost(a));
-        d.putInt("budget", BunkerManager.expansionBudget(b, a));
+        d.putInt("selMaxH", b.maxXZ(a));
+        d.putInt("selMaxV", b.maxY(a));
+        d.putBoolean("selSealed", b.isAreaSealed(a));
         List<Area> others = new ArrayList<>(b.areas());
         others.remove(a);
         byte[] shared = new byte[6];
@@ -720,7 +678,6 @@ public final class BunkerPlanner {
             d.putIntArray("edit", v.edit);
             d.putString("editSize", next.sizeText());
             d.putInt("editFe", EnergySystem.areaCost(next));
-            d.putInt("used", next.expansionUsed());
             error = m.checkBounds(b, a, v.edit);
             if (error == null) {
                 Plan plan = rebuildPlan(level, b, a, next);
@@ -729,28 +686,8 @@ public final class BunkerPlanner {
                 d.putInt("metalHave", player.hasInfiniteMaterials() ? plan.metal() : BunkerStorage.count(player, level, b, metalTest()));
                 if (plan.error() != null) error = plan.error();
             }
-        } else {
-            d.putInt("used", a.expansionUsed());
         }
         if (error != null) d.putString("error", BunkerActions.json(error, reg));
-        // улучшение
-        if (levelOfArea(b, a) < 3) {
-            StringBuilder cost = new StringBuilder();
-            Component costText = Component.empty();
-            for (BunkerUpgrades.Cost c : upgradeCost(b, a)) {
-                int have = player.hasInfiniteMaterials() ? c.count() : BunkerStorage.count(player, level, b, c::test);
-                costText = Component.empty().append(costText).append(cost.isEmpty() ? "" : ", ")
-                        .append(Component.literal(c.count() + "× ")).append(c.displayStack().getHoverName())
-                        .append(Component.literal(" (" + have + ")"));
-                cost.append('x');
-            }
-            Component blocker = upgradeBlocker(player, b, a);
-            d.putBoolean("canUpgrade", blocker == null);
-            Component info = Component.translatable("gui.bunker.planner.upgrade_cost",
-                    com.shardsofvoid.bunker.radiation.RadiationSystem.roman(levelOfArea(b, a) + 1), costText);
-            if (blocker != null) info = Component.empty().append(blocker).append(" · ").append(info);
-            d.putString("upgradeInfo", BunkerActions.json(info, reg));
-        }
     }
 
     private static List<ItemStack> mergeStacks(List<ItemStack> in) {
@@ -804,10 +741,13 @@ public final class BunkerPlanner {
         d.putIntArray("offset", new int[] {v.du, v.dv});
         d.putBoolean("sideView", v.sideView);
 
-        d.putInt("maxH", BunkerManager.maxHorizontal(b));
-        d.putInt("maxV", BunkerManager.maxVertical(b));
+        // пределы размеров по древу: maxH/maxV — для новой комнаты, coreMaxH/coreMaxV — для области ядра
+        d.putInt("maxH", b.stats().roomXZ());
+        d.putInt("maxV", b.stats().roomY());
+        d.putInt("coreMaxH", b.stats().coreXZ());
+        d.putInt("coreMaxV", b.stats().coreY());
         d.putInt("rooms", b.rooms.size());
-        d.putInt("roomLimit", BunkerUpgrades.maxRooms(b.level));
+        d.putInt("roomLimit", b.maxRooms());
         d.putInt("mode", v.mode);
         if (v.mode == 1) {
             writeRooms(d, player, m, b, v, reg);
@@ -827,12 +767,6 @@ public final class BunkerPlanner {
             d.putIntArray("draft", draft.bounds());
             d.putString("draftSize", draft.sizeText());
             d.putInt("draftFe", EnergySystem.areaCost(draft));
-            int budget = BunkerManager.roomBudget(b, Math.max(1, roomLevel));
-            d.putInt("used", draft.expansionUsed());
-            d.putInt("budget", budget);
-            if (error == null && draft.expansionUsed() > budget) {
-                error = Component.translatable("message.bunker.size.budget", draft.expansionUsed(), budget);
-            }
             if (error == null) {
                 Plan plan = plan(level, b, draft, targetArea(b, v));
                 d.putInt("metal", plan.metal());
