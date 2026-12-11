@@ -9,7 +9,9 @@
     "SmithingMenuMixin",
     "compat.WastelandsRadiationMixin",
     "compat.TornadoHelperMixin",
-    "compat.WeatherUtilMixin"
+    "compat.WeatherUtilMixin",
+    "JigsawStructureMixin",
+    "compat.ScavengerCampMixin"
   ],
   "injectors": {
     "defaultRequire": 1

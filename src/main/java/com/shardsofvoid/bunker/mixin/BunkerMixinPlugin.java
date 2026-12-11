@@ -21,7 +21,7 @@ public final class BunkerMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.endsWith(".WastelandsRadiationMixin")) return isLoaded("wastelands");
+        if (mixinClassName.endsWith(".WastelandsRadiationMixin") || mixinClassName.endsWith(".ScavengerCampMixin")) return isLoaded("wastelands");
         if (mixinClassName.endsWith(".TornadoHelperMixin") || mixinClassName.endsWith(".WeatherUtilMixin")) return isLoaded("weather2");
         return true;
     }
