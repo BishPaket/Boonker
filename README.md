@@ -28,7 +28,7 @@ Minecraft 1.21.1, NeoForge 21.1.248+ (сборка против 21.1.267), Java 
 | 4. Ядро | `block/BunkerCoreBlock`, `item/BunkerCoreItem`, `bunker/ActivationConditions`, выдача — `BunkerEvents.onLogin` |
 | 5. Герметичность | `bunker/BunkerValidator` (заливка), `bunker/BunkerGeometry`, `bunker/BunkerManager` (индексы, очередь, зоны) |
 | 6. Комнаты | `block/BunkerRoomBlock`, `item/BunkerRoomItem`, `BunkerManager.checkRoomPlacement` |
-| 7. Улучшения | `bunker/BunkerUpgrades` (данные), `bunker/BunkerActions` (кнопки) |
+| 7. Улучшения (древо) | `bunker/BunkerTree` (данные и расчёт), `Bunker.stats()`, `BunkerActions.buyNode/writeTree`, вкладка «Древо» в `client/BunkerScreen` |
 | 8. Данные, сеть, конфиг | `bunker/BunkerSavedData`, `registry/ModAttachments`, `registry/ModComponents`, `network/*`, `config/*` |
 | v3 1. Области, расширение, размещение | `bunker/Area`, `bunker/BunkerGeometry` (общая грань, проходы), `BunkerManager.roomVariants/checkBounds` |
 | v3 2. Гермодверь и люк | `block/BunkerDoorBlock`, `block/BunkerHatchBlock`, `block/Airlocks`, шлюз — `BunkerManager.pollOpenables` |
@@ -42,7 +42,8 @@ Minecraft 1.21.1, NeoForge 21.1.248+ (сборка против 21.1.267), Java 
 | Безопасные зоны | `safezone/*` — блок для операторов, зоны в SavedData `bunker_safe_zones`, проверка в `RadiationSystem.computeExposure` |
 | Сломанные бункеры | `worldgen/BrokenBunkerFeature`, `data/bunker/worldgen/*`, `data/bunker/neoforge/biome_modifier/broken_bunkers.json` |
 | Лут из других модов | `loot/SoftItemEntry` (`bunker:soft_item`), `loot/TaczEntry` (`bunker:tacz`), `loot/SetCustomIntFunction`, `compat/TaczBridge` |
-| Улучшение расширений | `BunkerActions.expandTier`, лимиты — `BunkerManager.maxHorizontal/expansionBudget/roomBudget` |
+| Пределы размеров | `Bunker.maxXZ/maxY/maxRooms` (по древу), проверка — `BunkerManager.checkBounds` |
+| Изоляция по комнатам | `BunkerValidator` (герметичность каждой области), `Bunker.sealedAreas`, `BunkerManager.zoneAt/leakAt` |
 | v3 5.2, 8.6 Лут | `loot/AddPartialItemModifier`, `data/bunker/loot_modifiers/*.json` |
 
 ## Конфиги
@@ -60,9 +61,13 @@ Minecraft 1.21.1, NeoForge 21.1.248+ (сборка против 21.1.267), Java 
 ## Датапак
 
 * `data/bunker/recipe/` — металл, блок комнат, шаблон, части костюма, улучшения костюма (`bunker:radsuit_upgrade`).
-* `data/bunker/bunker_upgrades/core.json`, `room.json` — стоимость и эффекты уровней. Эффекты: `max_rooms`,
-  `dose_decay` (снятие дозы в объёме, ед./с), `mob_effects` (эффекты игрокам в объёме), v3: `generation` (FE/t ядра),
-  `expansion` (бюджет расширения), `max_batteries`. Принимаются и camelCase-имена. Файл из другого namespace перекрывает встроенный.
+* `data/bunker/bunker_tree/<узел>.json` — древо улучшений. Узел: `icon`, `x`/`y` (клетка на вкладке «Древо»), `order`,
+  `base` (значения при ранге 0) и `levels` — для каждого ранга `cost`, `requires` (`{"узел": ранг}`) и `effects` (значения на этом ранге).
+  Эффекты: `generation` (FE/t ядра), `generators` (генераторов каждого типа), `batteries`, `inlets`, `core_xz`/`core_y`,
+  `room_xz`/`room_y` (пределы внутреннего размера), `max_rooms`, `dose_decay` (ед./с), `mob_effects`. Если ключ есть у нескольких узлов —
+  берётся максимум. Файл из другого namespace с тем же именем перекрывает встроенный, пустой `levels` убирает узел.
+  Встроенные узлы: производительность ядра (22 → 120 FE/t), источники энергии (генераторов 1 → 10), ячейки ядра (5×5 → 50×50, высота 5 → 16),
+  ячейки комнат (5 → 20, высота 5 → 10), количество комнат (2 → 14), очистка организма.
 * `data/bunker/loot_modifiers/` + `data/neoforge/loot_modifiers/global_loot_modifiers.json` — ячейки (Древний город 25%, темница 20%,
   шахта 15%, портал и кораблекрушение 10%, заряд 0–60%) и фильтры (10%, частично изношены). Тип `bunker:add_partial_item`:
   `item`, `chance`, `min`, `max` + любые условия (`neoforge:loot_table_id`) — так добавляются структуры из других модов.
@@ -78,7 +83,7 @@ Minecraft 1.21.1, NeoForge 21.1.248+ (сборка против 21.1.267), Java 
 ## Команды
 
 * `/radiation get|set|add <игрок> [значение]`, `/radiation rate <значение>`, `/radiation enable|disable` — уровень 2.
-* `/bunker give|resetcore <игрок>`, `/bunker setlevel <игрок> core|room <1-3> [pos]`, `/bunker info <игрок>`, `/bunker revalidate` — уровень 2.
+* `/bunker give|resetcore <игрок>`, `/bunker tree <игрок> <узел> <ранг>`, `/bunker info <игрок>`, `/bunker revalidate` — уровень 2.
 * `/bunker trust|untrust <игрок>` — владелец; доверенные нужны для `bunkerMetal.ownerOnlyBreak`.
 
 ## Решения, принятые там, где ТЗ допускало варианты
@@ -120,9 +125,7 @@ Minecraft 1.21.1, NeoForge 21.1.248+ (сборка против 21.1.267), Java 
     недостающая оболочка из бункерного металла, выкапывание объёма, проход 1×2 в общей стене (сверху/снизу — люк 1×1),
     блок комнаты в центре пола. Металл и блок комнаты — из инвентаря, затем из хранилищ бункера; добытое — в хранилища,
     не влезло — игроку, затем на пол у пульта. Блоки с содержимым (сундуки и т. п.) и неломаемые блоки стройку останавливают.
-18. **Улучшить расширения** — во вкладке «Размер», только на ядре III: за шаг +2 к бюджету каждой области и +2 к пределу
-    по X/Z (по Y предел 5). Три шага за 2, 4, 6 незеритовых слитков (`upgrade.expansionTierCost`). Улучшения ядра и комнат,
-    как и стройка пультом, тоже берут предметы из хранилищ бункера.
+18. ~~Улучшить расширения~~ — заменено древом улучшений (см. 25).
 19. **Станция очистки металла** — `wastelands:scrap_metal`, 10 с и 12 FE/t на штуку, 3% — незеритовый обломок,
     иначе 1–5 железных самородков (`recycler.*`). При нехватке энергии отключается первой.
 
@@ -146,6 +149,18 @@ Minecraft 1.21.1, NeoForge 21.1.248+ (сборка против 21.1.267), Java 
     бункерный металл (3 с). Водоочистка наливает «Очищенную воду» Wastelands; своей бутылки воды в моде больше нет.
 
 **Выкатка:** первые 1–2 сессии держать `bunker.lifeSupport.enabled = false` в `bunker-server.toml`, потом включить.
+
+### Переработка 3: древо улучшений и изоляция по комнатам
+
+25. **Древо улучшений** вместо уровней ядра I–III, уровней комнат и «Улучшить расширения». Вкладка «Древо» в ядре: узлы, ранги,
+    цена следующего ранга (из инвентаря и хранилищ бункера), требования к другим узлам. Значок уровня на модели ядра — по сумме рангов.
+    Старые бункеры переносятся автоматически: ранги подбираются так, чтобы существующие области и комнаты влезли в пределы.
+26. **Размеры**: бюджет расширения убран, остались пределы по осям из древа. Потолок — `area.coreCap*` (50 и 16) и `area.roomCap*` (20 и 10).
+27. **Энергия**: новое ядро даёт 22 FE/t — область ядра (10) и одна станция. Потребление области — 10 FE/t + 1 FE/t за каждые
+    200 ячеек сверх 27 (`bunker.energy.areaCellsPerFE`). Генераторов каждого типа, аккумуляторов и энерговводов — по узлу «Источники энергии».
+28. **Изоляция по комнатам**: каждая область (и ядро) проверяется отдельно. Негерметичная область теряет защиту только сама — радиация
+    там растёт, эффекты воздуха бункера не действуют, HUD пишет «Разгерметизировано». Бункер активен, пока герметична хотя бы одна область.
+    Проходы между комнатами при этом считаются закрытыми.
 
 ## Что настроить в сборке
 
