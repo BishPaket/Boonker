@@ -343,7 +343,7 @@ public final class BunkerPlanner {
     @Nullable
     private static Component geometryError(BunkerManager m, Bunker b, Area d) {
         int maxRooms = b.maxRooms();
-        if (b.rooms.size() + b.pendingRooms.size() >= maxRooms) return Component.translatable("message.bunker.room.limit", b.rooms.size(), maxRooms);
+        if (b.rooms.size() + b.pendingRooms.size() >= maxRooms) return BunkerManager.roomLimitMessage(b.rooms.size(), maxRooms);
         int maxH = b.stats().roomXZ(), maxV = b.stats().roomY();
         if (d.innerX() > maxH || d.innerZ() > maxH || d.innerY() > maxV) {
             return Component.translatable("message.bunker.size.axis_limit", maxH, maxV);
@@ -397,6 +397,8 @@ public final class BunkerPlanner {
                     }
                     BlockState s = level.getBlockState(p);
                     if (doorKeys.contains(key)) continue;
+                    // при перестройке якорь (ядро или блок комнаты) уже стоит — не трогаем его, где бы он ни оказался
+                    if (old != null && p.equals(d.anchor)) continue;
                     if (d.isInterior(x, y, z)) {
                         if (s.isAir() || (old != null && old.isInterior(x, y, z))) continue;
                         error = breakError(level, p, s, false);

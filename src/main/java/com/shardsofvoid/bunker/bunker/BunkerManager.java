@@ -97,6 +97,11 @@ public final class BunkerManager {
 
     // ================================================================ доступ
 
+    /** Сообщение о лимите комнат: при нуле — подсказка открыть комнаты в древе. */
+    public static net.minecraft.network.chat.MutableComponent roomLimitMessage(int rooms, int max) {
+        return max <= 0 ? Component.translatable("message.bunker.room.locked") : Component.translatable("message.bunker.room.limit", rooms, max);
+    }
+
     public static BunkerManager get(ServerLevel level) {
         return MANAGERS.computeIfAbsent(level.dimension(), k -> new BunkerManager(level));
     }
@@ -656,7 +661,7 @@ public final class BunkerManager {
         }
         int max = b.maxRooms();
         if (b.rooms.size() >= max) {
-            return new Placement(Component.translatable("message.bunker.room.limit", b.rooms.size(), max).withStyle(ChatFormatting.RED), List.of());
+            return new Placement(roomLimitMessage(b.rooms.size(), max).withStyle(ChatFormatting.RED), List.of());
         }
         List<Area> variants = m.roomVariants(b, pos);
         if (variants.isEmpty()) {
@@ -737,7 +742,7 @@ public final class BunkerManager {
     public Component confirmPlacement(Bunker b, BlockPos pos, int variant, ServerPlayer player) {
         if (!b.pendingRooms.contains(pos)) return Component.translatable("message.bunker.room.not_pending");
         int max = b.maxRooms();
-        if (b.rooms.size() >= max) return Component.translatable("message.bunker.room.limit", b.rooms.size(), max);
+        if (b.rooms.size() >= max) return roomLimitMessage(b.rooms.size(), max);
         List<Area> variants = roomVariants(b, pos);
         if (variant < 0 || variant >= variants.size()) return Component.translatable("message.bunker.room.no_variant");
         int lvl = level.getBlockEntity(pos) instanceof BunkerPartBlockEntity be ? be.level() : 1;
