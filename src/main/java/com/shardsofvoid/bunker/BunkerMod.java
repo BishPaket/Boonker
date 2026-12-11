@@ -107,6 +107,15 @@ public final class BunkerMod {
         ModMisc.LOOT_FUNCTIONS.register(modBus);
         ModMisc.FEATURES.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, BunkerMod::registerCapabilities);
+        // Встроенный датапак мира Wastelands (packs/sov_world): Big Lost City в биомах Wastelands и со спавнерами
+        // мутантов, без поселений/дорог Wastelands, без странствующего торговца, небо до Y=640.
+        // Включается сам в новых и старых мирах, выключается /datapack disable "mod/bunker:packs/sov_world".
+        modBus.addListener(net.neoforged.neoforge.event.AddPackFindersEvent.class, e -> e.addPackFinders(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, "packs/sov_world"),
+                net.minecraft.server.packs.PackType.SERVER_DATA,
+                net.minecraft.network.chat.Component.literal("Shards of Void: мир Wastelands"),
+                net.minecraft.server.packs.repository.PackSource.BUILT_IN, false,
+                net.minecraft.server.packs.repository.Pack.Position.TOP));
 
         modBus.addListener(RegisterPayloadHandlersEvent.class, ModNetwork::register);
 

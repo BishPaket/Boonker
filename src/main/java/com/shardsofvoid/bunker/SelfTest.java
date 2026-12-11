@@ -56,6 +56,9 @@ public final class SelfTest {
         }
         BunkerMod.LOGGER.info("BUNKER_SELFTEST features placed {}/12", placed);
 
+        // Встроенный датапак мира: включён ли, высота мира, торговец
+        BunkerMod.LOGGER.info("BUNKER_SELFTEST packs={} maxBuild={} traders={}", server.getPackRepository().getSelectedIds(),
+                level.getMaxBuildHeight(), level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DO_TRADER_SPAWNING));
         tallyLoot(server, level, BrokenBunkerFeature.LOOT, "loot");
         // Переработка лута сундуков (bunker:chest_rework): ванильные таблицы с едой и слитками
         tallyLoot(server, level, net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, "rework simple_dungeon");
