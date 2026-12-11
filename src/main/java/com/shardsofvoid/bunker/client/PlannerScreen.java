@@ -193,6 +193,13 @@ public class PlannerScreen extends Screen {
         if (previewButton != null) previewButton.setMessage(previewLabel());
     }
 
+    /** Внутренний размер по оси стены dir (0 вниз, 1 вверх, 2 север, 3 юг, 4 запад, 5 восток) из границ {minX,minY,minZ,maxX,maxY,maxZ}. */
+    private static int innerAlong(int[] b, int dir) {
+        if (b.length < 6) return 0;
+        int axis = dir < 2 ? 1 : dir < 4 ? 2 : 0;
+        return b[axis + 3] - b[axis] - 1;
+    }
+
     private static final String[] WALL_KEYS = {"down", "up", "north", "south", "west", "east"};
 
     /** Режим «Комнаты»: выбор области, стены ± и «Перестроить», «Улучшить». */
@@ -207,10 +214,11 @@ public class PlannerScreen extends Screen {
             int cy = y + (d / 2) * 16;
             Button minus = Button.builder(Component.literal("−"), b -> wall(dir, -1)).bounds(cx + 34, cy, 18, 14).build();
             Button plus = Button.builder(Component.literal("+"), b -> wall(dir, 1)).bounds(cx + 54, cy, 18, 14).build();
-            int size = wallSize(dir);
+            int size = innerAlong(data.getIntArray("selBounds"), dir);
             int max = dir < 2 ? data.getInt("selMaxV") : data.getInt("selMaxH");
             minus.active = size > 3;
             plus.active = max <= 0 || size < max;
+            if (!plus.active) plus.setTooltip(Tooltip.create(Component.translatable("gui.bunker.size.at_limit", max)));
             if (dir < shared.length && shared[dir] != 0) {
                 minus.active = false;
                 plus.active = false;
@@ -242,19 +250,6 @@ public class PlannerScreen extends Screen {
         rebuild.active = data.contains("edit") && !data.contains("error");
         if (data.contains("error")) rebuild.setTooltip(Tooltip.create(parse(data.getString("error"))));
         addRenderableWidget(rebuild);
-    }
-
-    /** Внутренний размер выбранной области (с учётом черновика правки) по оси стены dir. */
-    private int wallSize(int dir) {
-        int[] b = data.getIntArray("edit");
-        if (b.length != 6) {
-            ListTag areas = data.getList("areas", Tag.TAG_COMPOUND);
-            int i = data.getInt("selected");
-            b = i < areas.size() ? areas.getCompound(i).getIntArray("b") : new int[0];
-        }
-        if (b.length != 6) return 0;
-        int axis = dir < 2 ? 1 : dir < 4 ? 2 : 0;
-        return b[axis + 3] - b[axis] + 1;
     }
 
     private void wall(int dir, int delta) {

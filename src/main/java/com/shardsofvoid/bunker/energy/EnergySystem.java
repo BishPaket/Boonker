@@ -115,7 +115,7 @@ public final class EnergySystem {
 
     // ================================================================ потребление (3.3)
 
-    /** P_area = P_base + ⌈(V − 27) / N⌉, N — bunker.energy.areaCellsPerFE (ядро 50×16×50 ≈ 210 FE/t, комната 20×10×20 ≈ 30). */
+    /** P_area = P_base + ⌈(V − 27) / N⌉, N — bunker.energy.areaCellsPerFE (область 14×8×14 ≈ 26 FE/t). */
     public static int areaCost(Area a) {
         double base = BunkerConfig.ENERGY_AREA_BASE.get();
         int n = BunkerConfig.ENERGY_AREA_CELLS_PER_FE.get();

@@ -20,7 +20,7 @@
         }
       ],
       "effects": {
-        "room_xz": 8,
+        "room_xz": 7,
         "room_y": 6
       }
     },
@@ -36,8 +36,8 @@
         }
       ],
       "effects": {
-        "room_xz": 11,
-        "room_y": 7
+        "room_xz": 9,
+        "room_y": 6
       }
     },
     {
@@ -55,8 +55,8 @@
         "core_power": 2
       },
       "effects": {
-        "room_xz": 14,
-        "room_y": 8
+        "room_xz": 11,
+        "room_y": 7
       }
     },
     {
@@ -74,8 +74,8 @@
         "core_power": 3
       },
       "effects": {
-        "room_xz": 17,
-        "room_y": 9
+        "room_xz": 13,
+        "room_y": 7
       }
     },
     {
@@ -97,8 +97,8 @@
         "core_power": 4
       },
       "effects": {
-        "room_xz": 20,
-        "room_y": 10
+        "room_xz": 14,
+        "room_y": 8
       }
     }
   ]

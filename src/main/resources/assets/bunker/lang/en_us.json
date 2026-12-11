@@ -349,9 +349,9 @@
   "bunker.tree.power_sources": "Power sources",
   "bunker.tree.power_sources.desc": "How many generators of each type, batteries and power inlets work in the bunker.",
   "bunker.tree.core_cells": "Core expansion cells",
-  "bunker.tree.core_cells.desc": "Core area inner size limit: up to 50 on X/Z and 16 high.",
+  "bunker.tree.core_cells.desc": "Core area inner size limit: up to 14 on X/Z and 8 high.",
   "bunker.tree.room_cells": "Room expansion cells",
-  "bunker.tree.room_cells.desc": "Inner size limit of each room: up to 20 on X/Z and 10 high.",
+  "bunker.tree.room_cells.desc": "Inner size limit of each room: up to 14 on X/Z and 8 high.",
   "bunker.tree.room_count": "Room count",
   "bunker.tree.room_count.desc": "How many rooms can be linked to the core.",
   "bunker.tree.life": "Body cleansing",
@@ -377,5 +377,6 @@
   "message.bunker.area.sealed": "\"%s\" is sealed again",
   "hud.bunker.leaking": "Breached",
   "command.bunker.tree": "%s: \"%s\" rank %s of %s",
-  "command.bunker.tree.unknown": "Unknown tree node %s"
+  "command.bunker.tree.unknown": "Unknown tree node %s",
+  "gui.bunker.size.at_limit": "Limit on this axis: %s"
 }
