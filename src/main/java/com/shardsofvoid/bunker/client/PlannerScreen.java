@@ -199,6 +199,13 @@ public class PlannerScreen extends Screen {
         if (previewButton != null) previewButton.setMessage(previewLabel());
     }
 
+    /** Внутренний размер по оси стены dir (0 вниз, 1 вверх, 2 север, 3 юг, 4 запад, 5 восток) из границ {minX,minY,minZ,maxX,maxY,maxZ}. */
+    private static int innerAlong(int[] b, int dir) {
+        if (b.length < 6) return 0;
+        int axis = dir < 2 ? 1 : dir < 4 ? 2 : 0;
+        return b[axis + 3] - b[axis] - 1;
+    }
+
     private static final String[] WALL_KEYS = {"down", "up", "north", "south", "west", "east"};
 
     /** Режим «Комнаты»: выбор области, стены ± и «Перестроить», «Улучшить». */
@@ -213,6 +220,11 @@ public class PlannerScreen extends Screen {
             int cy = y + (d / 2) * 16;
             Button minus = Button.builder(Component.literal("−"), b -> wall(dir, -1)).bounds(cx + 34, cy, 18, 14).build();
             Button plus = Button.builder(Component.literal("+"), b -> wall(dir, 1)).bounds(cx + 54, cy, 18, 14).build();
+            int limit = dir < 2 ? data.getInt("selMaxV") : data.getInt("selMaxH");
+            if (innerAlong(data.getIntArray("selBounds"), dir) >= limit) {
+                plus.active = false;
+                plus.setTooltip(Tooltip.create(Component.translatable("gui.bunker.size.at_limit", limit)));
+            }
             if (dir < shared.length && shared[dir] != 0) {
                 minus.active = false;
                 plus.active = false;

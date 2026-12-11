@@ -343,9 +343,9 @@
   "bunker.tree.power_sources": "Источники энергии",
   "bunker.tree.power_sources.desc": "Сколько генераторов каждого типа, аккумуляторов и энерговводов работает в бункере.",
   "bunker.tree.core_cells": "Ячейки расширения ядра",
-  "bunker.tree.core_cells.desc": "Предел внутреннего размера области ядра: до 50 по X/Z и 16 по высоте.",
+  "bunker.tree.core_cells.desc": "Предел внутреннего размера области ядра: до 14 по X/Z и 8 по высоте.",
   "bunker.tree.room_cells": "Ячейки расширения комнат",
-  "bunker.tree.room_cells.desc": "Предел внутреннего размера каждой комнаты: до 20 по X/Z и 10 по высоте.",
+  "bunker.tree.room_cells.desc": "Предел внутреннего размера каждой комнаты: до 14 по X/Z и 8 по высоте.",
   "bunker.tree.room_count": "Количество комнат",
   "bunker.tree.room_count.desc": "Сколько комнат можно подключить к ядру.",
   "bunker.tree.life": "Очистка организма",
@@ -371,5 +371,6 @@
   "message.bunker.area.sealed": "«%s» снова герметична",
   "hud.bunker.leaking": "Разгерметизировано",
   "command.bunker.tree": "%s: «%s» ранг %s из %s",
-  "command.bunker.tree.unknown": "Нет узла древа %s"
+  "command.bunker.tree.unknown": "Нет узла древа %s",
+  "gui.bunker.size.at_limit": "Предел по этой оси: %s"
 }

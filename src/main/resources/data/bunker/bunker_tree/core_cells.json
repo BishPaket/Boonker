@@ -20,7 +20,7 @@
         }
       ],
       "effects": {
-        "core_xz": 9,
+        "core_xz": 7,
         "core_y": 6
       }
     },
@@ -36,8 +36,8 @@
         }
       ],
       "effects": {
-        "core_xz": 15,
-        "core_y": 8
+        "core_xz": 9,
+        "core_y": 6
       }
     },
     {
@@ -55,8 +55,8 @@
         "core_power": 3
       },
       "effects": {
-        "core_xz": 22,
-        "core_y": 10
+        "core_xz": 11,
+        "core_y": 7
       }
     },
     {
@@ -74,8 +74,8 @@
         "core_power": 4
       },
       "effects": {
-        "core_xz": 30,
-        "core_y": 12
+        "core_xz": 12,
+        "core_y": 7
       }
     },
     {
@@ -97,8 +97,8 @@
         "core_power": 5
       },
       "effects": {
-        "core_xz": 40,
-        "core_y": 14
+        "core_xz": 13,
+        "core_y": 8
       }
     },
     {
@@ -120,8 +120,8 @@
         "core_power": 6
       },
       "effects": {
-        "core_xz": 50,
-        "core_y": 16
+        "core_xz": 14,
+        "core_y": 8
       }
     }
   ]

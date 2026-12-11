@@ -666,6 +666,7 @@ public final class BunkerPlanner {
         d.putInt("selMaxH", b.maxXZ(a));
         d.putInt("selMaxV", b.maxY(a));
         d.putBoolean("selSealed", b.isAreaSealed(a));
+        d.putIntArray("selBounds", v.edit != null ? v.edit : a.bounds());
         List<Area> others = new ArrayList<>(b.areas());
         others.remove(a);
         byte[] shared = new byte[6];

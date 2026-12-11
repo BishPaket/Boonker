@@ -323,6 +323,12 @@ public class BunkerScreen extends Screen {
             int y = by + (d / 3) * 24;
             Button minus = Button.builder(Component.literal("−"), b -> wall(dir, -1)).bounds(x + 62, y, 18, 18).build();
             Button plus = Button.builder(Component.literal("+"), b -> wall(dir, 1)).bounds(x + 82, y, 18, 18).build();
+            // сторона упёрлась в предел по своей оси — расширять в эту ось больше нельзя
+            int limit = dir < 2 ? data.getInt("maxV") : data.getInt("maxH");
+            if (innerAlong(data.getIntArray("draft"), dir) >= limit) {
+                plus.active = false;
+                plus.setTooltip(Tooltip.create(Component.translatable("gui.bunker.size.at_limit", limit)));
+            }
             if (isShared) {
                 minus.active = false;
                 plus.active = false;
@@ -368,6 +374,13 @@ public class BunkerScreen extends Screen {
         apply.active = data.getBoolean("changed") && !data.contains("error");
         apply.setTooltip(Tooltip.create(Component.translatable("gui.bunker.size.warn_building")));
         addRenderableWidget(apply);
+    }
+
+    /** Внутренний размер по оси стены dir (0 вниз, 1 вверх, 2 север, 3 юг, 4 запад, 5 восток) из границ {minX,minY,minZ,maxX,maxY,maxZ}. */
+    private static int innerAlong(int[] b, int dir) {
+        if (b.length < 6) return 0;
+        int axis = dir < 2 ? 1 : dir < 4 ? 2 : 0;
+        return b[axis + 3] - b[axis] - 1;
     }
 
     private void wall(int dir, int delta) {

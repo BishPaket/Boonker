@@ -261,13 +261,13 @@ public final class BunkerConfig {
 
         b.push("area");
         CORE_CAP_HORIZONTAL = b.comment("Потолок внутреннего размера области ядра по X и Z (древо улучшений не поднимет выше).")
-                .defineInRange("coreCapHorizontal", 50, 3, 128);
+                .defineInRange("coreCapHorizontal", 14, 3, 128);
         CORE_CAP_VERTICAL = b.comment("Потолок внутреннего размера области ядра по Y.")
-                .defineInRange("coreCapVertical", 16, 3, 64);
+                .defineInRange("coreCapVertical", 8, 3, 64);
         ROOM_CAP_HORIZONTAL = b.comment("Потолок внутреннего размера комнаты по X и Z.")
-                .defineInRange("roomCapHorizontal", 20, 3, 128);
+                .defineInRange("roomCapHorizontal", 14, 3, 128);
         ROOM_CAP_VERTICAL = b.comment("Потолок внутреннего размера комнаты по Y.")
-                .defineInRange("roomCapVertical", 10, 3, 64);
+                .defineInRange("roomCapVertical", 8, 3, 64);
         b.pop();
 
         b.push("door");
@@ -286,7 +286,7 @@ public final class BunkerConfig {
         ENERGY_AREA_BASE = b.comment("v3 3.3: P_base — потребление области 3×3×3, FE/t.")
                 .defineInRange("areaBase", 10.0, 0.0, 100000.0);
         ENERGY_AREA_CELLS_PER_FE = b.comment("+1 FE/t к потреблению области за каждые начатые N ячеек объёма сверх 27.")
-                .defineInRange("areaCellsPerFE", 200, 1, 1_000_000);
+                .defineInRange("areaCellsPerFE", 100, 1, 1_000_000);
         ENERGY_RESTORE_DELAY = b.comment("v3 3.5: период автоматического включения обесточенной комнаты, тиков.")
                 .defineInRange("restoreDelay", 100, 20, 72000);
         ENERGY_MAX_CABLE_NETWORK = b.comment("v3 4.3: максимум блоков кабеля в одной сети.")
