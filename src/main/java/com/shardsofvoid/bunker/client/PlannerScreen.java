@@ -1,5 +1,6 @@
 package com.shardsofvoid.bunker.client;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.shardsofvoid.bunker.network.BunkerActionPayload;
@@ -34,10 +35,7 @@ public class PlannerScreen extends Screen {
     private int left;
     private int top;
 
-    // проекция карты, пересчитывается при отрисовке
-    private int originA;
-    private int originB;
-    private int scale = 4;
+    // окно 3D-модели
     private int mapX;
     private int mapY;
 
@@ -94,10 +92,6 @@ public class PlannerScreen extends Screen {
         } catch (RuntimeException e) {
             return Component.literal(s);
         }
-    }
-
-    private boolean sideView() {
-        return data.getBoolean("sideView");
     }
 
     private boolean roomsMode() {
@@ -170,8 +164,8 @@ public class PlannerScreen extends Screen {
         addRenderableWidget(v2);
 
         int by = top + H - 24;
-        addRenderableWidget(Button.builder(Component.translatable(sideView() ? "gui.bunker.planner.view_top" : "gui.bunker.planner.view_side"),
-                b -> send("view")).bounds(left + 8, by, 98, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.bunker.planner.reset_view"), b -> model.reset())
+                .bounds(left + 8, by, 98, 20).build());
         previewButton = addRenderableWidget(Button.builder(previewLabel(), b -> {
             if (ClientState.highlightVisible()) {
                 ClientState.hideHighlight();
@@ -180,7 +174,7 @@ public class PlannerScreen extends Screen {
                 send("preview");
             }
         }).bounds(left + 110, by, 98, 20).build());
-        Button build = Button.builder(Component.translatable("gui.bunker.planner.build").withStyle(ChatFormatting.BOLD), b -> send("build"))
+        Button build = Button.builder(Component.translatable("gui.bunker.planner.confirm").withStyle(ChatFormatting.BOLD), b -> send("build"))
                 .bounds(px, by, 150, 20).build();
         build.active = !data.contains("error") && data.contains("draft");
         if (data.contains("error")) build.setTooltip(Tooltip.create(parse(data.getString("error"))));
@@ -203,8 +197,8 @@ public class PlannerScreen extends Screen {
 
     /** Режим «Комнаты»: выбор области, стены ± и «Перестроить», «Улучшить». */
     private void initRooms(int px, int y) {
-        addRenderableWidget(Button.builder(Component.literal("◀"), b -> sendStep("pick", "step", -1)).bounds(px, y + 10, 14, 14).build());
-        addRenderableWidget(Button.builder(Component.literal("▶"), b -> sendStep("pick", "step", 1)).bounds(px + 136, y + 10, 14, 14).build());
+        addRenderableWidget(Button.builder(Component.literal("◀"), b -> { pickedWall = -1; sendStep("pick", "step", -1); }).bounds(px, y + 10, 14, 14).build());
+        addRenderableWidget(Button.builder(Component.literal("▶"), b -> { pickedWall = -1; sendStep("pick", "step", 1); }).bounds(px + 136, y + 10, 14, 14).build());
         y += 40;
         byte[] shared = data.getByteArray("shared");
         for (int d = 0; d < 6; d++) {
@@ -213,6 +207,10 @@ public class PlannerScreen extends Screen {
             int cy = y + (d / 2) * 16;
             Button minus = Button.builder(Component.literal("−"), b -> wall(dir, -1)).bounds(cx + 34, cy, 18, 14).build();
             Button plus = Button.builder(Component.literal("+"), b -> wall(dir, 1)).bounds(cx + 54, cy, 18, 14).build();
+            int size = wallSize(dir);
+            int max = dir < 2 ? data.getInt("selMaxV") : data.getInt("selMaxH");
+            minus.active = size > 3;
+            plus.active = max <= 0 || size < max;
             if (dir < shared.length && shared[dir] != 0) {
                 minus.active = false;
                 plus.active = false;
@@ -229,8 +227,8 @@ public class PlannerScreen extends Screen {
         addRenderableWidget(reset);
 
         int by = top + H - 24;
-        addRenderableWidget(Button.builder(Component.translatable(sideView() ? "gui.bunker.planner.view_top" : "gui.bunker.planner.view_side"),
-                b -> send("view")).bounds(left + 8, by, 98, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.bunker.planner.reset_view"), b -> model.reset())
+                .bounds(left + 8, by, 98, 20).build());
         previewButton = addRenderableWidget(Button.builder(previewLabel(), b -> {
             if (ClientState.highlightVisible()) {
                 ClientState.hideHighlight();
@@ -239,14 +237,28 @@ public class PlannerScreen extends Screen {
                 send("show");
             }
         }).bounds(left + 110, by, 98, 20).build());
-        Button rebuild = Button.builder(Component.translatable("gui.bunker.planner.rebuild").withStyle(ChatFormatting.BOLD), b -> send("rebuild"))
+        Button rebuild = Button.builder(Component.translatable("gui.bunker.planner.confirm").withStyle(ChatFormatting.BOLD), b -> send("rebuild"))
                 .bounds(px, by, 150, 20).build();
         rebuild.active = data.contains("edit") && !data.contains("error");
         if (data.contains("error")) rebuild.setTooltip(Tooltip.create(parse(data.getString("error"))));
         addRenderableWidget(rebuild);
     }
 
+    /** Внутренний размер выбранной области (с учётом черновика правки) по оси стены dir. */
+    private int wallSize(int dir) {
+        int[] b = data.getIntArray("edit");
+        if (b.length != 6) {
+            ListTag areas = data.getList("areas", Tag.TAG_COMPOUND);
+            int i = data.getInt("selected");
+            b = i < areas.size() ? areas.getCompound(i).getIntArray("b") : new int[0];
+        }
+        if (b.length != 6) return 0;
+        int axis = dir < 2 ? 1 : dir < 4 ? 2 : 0;
+        return b[axis + 3] - b[axis] + 1;
+    }
+
     private void wall(int dir, int delta) {
+        pickedWall = dir;
         CompoundTag t = new CompoundTag();
         t.putInt("dir", dir);
         t.putInt("delta", delta);
@@ -265,7 +277,7 @@ public class PlannerScreen extends Screen {
         for (int d = 0; d < 6; d++) {
             int cx = px + (d % 2) * 76;
             int cy = y + (d / 2) * 16;
-            g.drawString(font, Component.translatable("gui.bunker.planner.wall." + WALL_KEYS[d]), cx, cy + 3, 0xFFFFFFFF, false);
+            g.drawString(font, Component.translatable("gui.bunker.planner.wall." + WALL_KEYS[d]), cx, cy + 3, d == pickedWall ? 0xFFFFD54A : 0xFFFFFFFF, false);
         }
         y += 52 + 20;
         if (data.contains("edit")) {
@@ -282,150 +294,111 @@ public class PlannerScreen extends Screen {
         }
     }
 
-    // ---------------------------------------------------------------- миникарта
+    // ---------------------------------------------------------------- 3D-модель
 
-    /** Координаты по осям карты: сверху — X и Z, сбоку — X и Y (Y вверх). */
-    private int[] project(int[] b) {
-        return sideView() ? new int[] {b[0], b[1], b[3], b[4]} : new int[] {b[0], b[2], b[3], b[5]};
-    }
-
-    private void computeProjection() {
-        int minA = Integer.MAX_VALUE, minB = Integer.MAX_VALUE, maxA = Integer.MIN_VALUE, maxB = Integer.MIN_VALUE;
-        ListTag areas = data.getList("areas", Tag.TAG_COMPOUND);
-        for (int i = 0; i <= areas.size(); i++) {
-            int[] b = i < areas.size() ? areas.getCompound(i).getIntArray("b") : draftBounds();
-            if (b.length != 6) continue;
-            int[] p = project(b);
-            minA = Math.min(minA, p[0]);
-            minB = Math.min(minB, p[1]);
-            maxA = Math.max(maxA, p[2]);
-            maxB = Math.max(maxB, p[3]);
-        }
-        if (minA == Integer.MAX_VALUE) {
-            minA = minB = 0;
-            maxA = maxB = 8;
-        }
-        minA -= 2;
-        minB -= 2;
-        maxA += 2;
-        maxB += 2;
-        int wa = maxA - minA + 1, wb = maxB - minB + 1;
-        scale = Math.max(2, Math.min(12, Math.min(MAP_W / wa, MAP_H / wb)));
-        originA = minA - (MAP_W / scale - wa) / 2;
-        originB = sideView() ? maxB + (MAP_H / scale - wb) / 2 : minB - (MAP_H / scale - wb) / 2;
-    }
-
-    private int sx(int a) {
-        return mapX + (a - originA) * scale;
-    }
-
-    private int sy(int b) {
-        return sideView() ? mapY + (originB - b) * scale : mapY + (b - originB) * scale;
-    }
-
-    /** Прямоугольник клеток [a0..a1]×[b0..b1] на экране, обрезанный по карте. */
-    private void rect(GuiGraphics g, int a0, int b0, int a1, int b1, int color) {
-        int x0 = sx(a0), x1 = sx(a1 + 1);
-        int y0, y1;
-        if (sideView()) {
-            y0 = sy(b1);
-            y1 = sy(b0 - 1);
-        } else {
-            y0 = sy(b0);
-            y1 = sy(b1 + 1);
-        }
-        x0 = Math.max(mapX, x0);
-        y0 = Math.max(mapY, y0);
-        x1 = Math.min(mapX + MAP_W, x1);
-        y1 = Math.min(mapY + MAP_H, y1);
-        if (x1 > x0 && y1 > y0) g.fill(x0, y0, x1, y1, color);
-    }
-
-    private void outline(GuiGraphics g, int a0, int b0, int a1, int b1, int color) {
-        rect(g, a0, b0, a1, b0, color);
-        rect(g, a0, b1, a1, b1, color);
-        rect(g, a0, b0, a0, b1, color);
-        rect(g, a1, b0, a1, b1, color);
-    }
+    private final BunkerModelView model = new BunkerModelView();
+    /** Стена, выбранная щелчком по грани в режиме «Комнаты» (-1 — нет). Только для подсветки. */
+    private int pickedWall = -1;
 
     private static int statusColor(String status) {
         return switch (status) {
-            case "core" -> 0xFF3B6EA5;
-            case "on" -> 0xFF3F8F55;
-            case "manual_off" -> 0xFF5A5A5A;
-            default -> 0xFF8F3F3F;
+            case "core" -> 0xFF4A86C8;
+            case "on" -> 0xFF4FAF6A;
+            case "manual_off" -> 0xFF6A6A6A;
+            default -> 0xFFB04A4A;
         };
     }
 
-    private void renderMap(GuiGraphics g, int mouseX, int mouseY) {
-        computeProjection();
-        g.fill(mapX - 1, mapY - 1, mapX + MAP_W + 1, mapY + MAP_H + 1, 0xFF0B0F13);
-        g.fill(mapX, mapY, mapX + MAP_W, mapY + MAP_H, 0xFF151B21);
-        // сетка раз в 4 блока
-        for (int a = originA; a < originA + MAP_W / scale + 1; a++) {
-            if (Math.floorMod(a, 4) == 0) g.fill(sx(a), mapY, sx(a) + 1, mapY + MAP_H, 0xFF1C242C);
-        }
+    /** Коробки для модели: сначала все области бункера (по индексу), последней — черновик или изменённая область. */
+    private List<BunkerModelView.Box> boxes() {
+        List<BunkerModelView.Box> list = new ArrayList<>();
         ListTag areas = data.getList("areas", Tag.TAG_COMPOUND);
-        int target = highlighted();
-        Component hover = null;
+        int hl = highlighted();
+        boolean editing = roomsMode() && data.getIntArray("edit").length == 6;
         for (int i = 0; i < areas.size(); i++) {
             CompoundTag c = areas.getCompound(i);
-            int[] p = project(c.getIntArray("b"));
-            if (p.length != 4) continue;
-            rect(g, p[0], p[1], p[2], p[3], 0xFF2A3440);
-            rect(g, p[0] + 1, p[1] + 1, p[2] - 1, p[3] - 1, statusColor(c.getString("status")));
-            if (i == target) outline(g, p[0], p[1], p[2], p[3], 0xFFFFD54A);
-            if (inside(mouseX, mouseY, p)) hover = parse(c.getString("name"));
+            int[] b = c.getIntArray("b");
+            if (b.length != 6) b = new int[6];
+            boolean sel = i == hl;
+            // изменяемую область показываем бледнее: её новый вид — оранжевая коробка поверх
+            float alpha = sel && editing ? 0.25f : 0.78f;
+            int face = sel && roomsMode() && !editing ? pickedWall : -1;
+            list.add(new BunkerModelView.Box(b, statusColor(c.getString("status")), sel ? 0xFFFFD54A : 0xFF0E1419, alpha, false, face));
         }
         int[] draft = draftBounds();
         if (draft.length == 6) {
-            int[] p = project(draft);
             boolean ok = !data.contains("error");
-            rect(g, p[0], p[1], p[2], p[3], ok ? 0x66FFA040 : 0x66FF4040);
-            outline(g, p[0], p[1], p[2], p[3], ok ? 0xFFFFA040 : 0xFFFF4040);
-            if (hover == null && inside(mouseX, mouseY, p)) hover = Component.translatable("gui.bunker.planner.new_room");
+            list.add(new BunkerModelView.Box(draft, ok ? 0xFFFFA040 : 0xFFFF4040, ok ? 0xFFFFC070 : 0xFFFF7070, 0.38f, true,
+                    roomsMode() ? pickedWall : -1));
         }
-        marker(g, data.getIntArray("core"), 0xFFFFFFFF);
-        marker(g, data.getIntArray("console"), 0xFF59E0FF);
-        marker(g, data.getIntArray("player"), 0xFFFFE066);
-        // подписи
-        Component dirs = sideView() ? Component.translatable("gui.bunker.planner.axes_side") : Component.translatable("gui.bunker.planner.axes_top");
-        g.drawString(font, dirs, mapX + 3, mapY + MAP_H - 10, 0xFF8899AA, false);
-        if (hover != null) g.renderTooltip(font, hover, mouseX, mouseY);
+        return list;
     }
 
-    private boolean inside(int mouseX, int mouseY, int[] p) {
-        int x0 = sx(p[0]), x1 = sx(p[2] + 1);
-        int y0 = sideView() ? sy(p[3]) : sy(p[1]);
-        int y1 = sideView() ? sy(p[1] - 1) : sy(p[3] + 1);
-        return mouseX >= x0 && mouseX < x1 && mouseY >= y0 && mouseY < y1
-                && mouseX >= mapX && mouseX < mapX + MAP_W && mouseY >= mapY && mouseY < mapY + MAP_H;
+    private void renderModel(GuiGraphics g, int mouseX, int mouseY) {
+        List<BunkerModelView.Box> boxes = boxes();
+        model.layout(mapX, mapY, MAP_W, MAP_H, boxes);
+        int[] hit = model.pick(mouseX, mouseY, boxes);
+        int hoverBox = -1, hoverFace = -1;
+        if (hit != null && roomsMode() && isSelectedBox(hit[0], boxes.size())) {
+            hoverBox = hit[0];
+            hoverFace = hit[1];
+        }
+        List<int[]> markers = List.of(data.getIntArray("core"), data.getIntArray("console"), data.getIntArray("player"));
+        model.render(g, boxes, markers, new int[] {0xFFFFFFFF, 0xFF59E0FF, 0xFFFFE066}, hoverBox, hoverFace);
+        g.drawString(font, Component.translatable("gui.bunker.planner.model_hint"), mapX + 34, mapY + MAP_H - 10, 0xFF667788, false);
+        if (hit != null) {
+            ListTag areas = data.getList("areas", Tag.TAG_COMPOUND);
+            Component name = hit[0] < areas.size() ? parse(areas.getCompound(hit[0]).getString("name"))
+                    : Component.translatable(roomsMode() ? "gui.bunker.planner.edited" : "gui.bunker.planner.new_room");
+            if (hoverFace >= 0) {
+                name = Component.empty().append(name).append(" · ").append(Component.translatable("gui.bunker.planner.wall." + WALL_KEYS[hoverFace]));
+            }
+            g.renderTooltip(font, name, mouseX, mouseY);
+        }
     }
 
-    private void marker(GuiGraphics g, int[] xyz, int color) {
-        if (xyz.length != 3) return;
-        int a = xyz[0];
-        int b = sideView() ? xyz[1] : xyz[2];
-        int x = sx(a) + scale / 2, y = (sideView() ? sy(b) : sy(b)) + scale / 2;
-        if (x < mapX || y < mapY || x >= mapX + MAP_W || y >= mapY + MAP_H) return;
-        int r = Math.max(1, scale / 3);
-        g.fill(x - r, y - r, x + r + 1, y + r + 1, color);
+    /** Коробка — выбранная область или её изменённый вид. */
+    private boolean isSelectedBox(int i, int count) {
+        boolean editing = data.getIntArray("edit").length == 6;
+        return editing ? i == count - 1 : i == highlighted();
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= mapX && mouseX < mapX + MAP_W && mouseY >= mapY && mouseY < mapY + MAP_H) {
-            computeProjection();
+        if (model.mouseClicked(mouseX, mouseY, button)) return true;
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (model.mouseDragged(mouseX, mouseY, dragX, dragY)) return true;
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && model.mouseReleased()) {
+            // щелчок без поворота: выбрать область, а в режиме «Комнаты» по выбранной — её стену
+            List<BunkerModelView.Box> boxes = boxes();
+            int[] hit = model.pick(mouseX, mouseY, boxes);
             ListTag areas = data.getList("areas", Tag.TAG_COMPOUND);
-            for (int i = 0; i < areas.size(); i++) {
-                int[] p = project(areas.getCompound(i).getIntArray("b"));
-                if (p.length == 4 && inside((int) mouseX, (int) mouseY, p)) {
-                    sendStep("select", "index", i);
-                    return true;
+            if (hit != null) {
+                if (roomsMode() && isSelectedBox(hit[0], boxes.size())) {
+                    pickedWall = hit[1];
+                } else if (hit[0] < areas.size()) {
+                    pickedWall = -1;
+                    sendStep("select", "index", hit[0]);
                 }
             }
+            return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (model.mouseScrolled(mouseX, mouseY, scrollY)) return true;
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     // ---------------------------------------------------------------- отрисовка
@@ -442,10 +415,10 @@ public class PlannerScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         g.drawString(font, title, left + 8, top + 8, 0xFFFFFFFF, true);
+        renderModel(g, mouseX, mouseY);
         Component rooms = Component.translatable("gui.bunker.rooms", data.getInt("rooms"), data.getInt("roomLimit"));
         g.drawString(font, rooms, left + W - 26 - font.width(rooms), top + 8, 0xFF8FD3FF, true);
 
-        renderMap(g, mouseX, mouseY);
 
         int px = left + 8 + MAP_W + 8;
         int y = top + 26;
