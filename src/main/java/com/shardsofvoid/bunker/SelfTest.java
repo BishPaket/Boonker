@@ -80,7 +80,13 @@ public final class SelfTest {
             for (BlockPos p : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), level.getMinBuildHeight(), chunk.getPos().getMinBlockZ(),
                     chunk.getPos().getMaxBlockX(), 100, chunk.getPos().getMaxBlockZ())) {
                 BlockState st = chunk.getBlockState(p);
-                if (st.is(Blocks.WATER)) vanilla++;
+                if (st.is(Blocks.WATER)) {
+                    if (vanilla < 6) BunkerMod.LOGGER.info("BUNKER_SELFTEST vanilla water at {} level={} pass={} below={} above={}",
+                            p.toShortString(), st.getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL),
+                            chunk.getData(com.shardsofvoid.bunker.registry.ModAttachments.DIRTY_WATER_PASS),
+                            chunk.getBlockState(p.below()), chunk.getBlockState(p.above()));
+                    vanilla++;
+                }
                 else if (st.is(com.shardsofvoid.bunker.registry.ModFluids.BLOCK.get())) dirty++;
             }
         }
