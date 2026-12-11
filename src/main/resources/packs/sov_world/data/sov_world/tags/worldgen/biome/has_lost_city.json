@@ -1,7 +1,10 @@
 {
   "replace": false,
   "values": [
-    "#wastelands:is_wasteland",
+    {
+      "id": "#wastelands:is_wasteland",
+      "required": false
+    },
     "minecraft:plains",
     "minecraft:snowy_plains",
     "minecraft:sunflower_plains",
