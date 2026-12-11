@@ -1,0 +1,113 @@
+{
+  "icon": "minecraft:redstone_block",
+  "x": 0,
+  "y": 0,
+  "order": 10,
+  "base": {
+    "generation": 22
+  },
+  "levels": [
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 8
+        },
+        {
+          "item": "minecraft:redstone",
+          "count": 16
+        }
+      ],
+      "effects": {
+        "generation": 37
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 16
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 4
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 8
+        }
+      ],
+      "effects": {
+        "generation": 52
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 24
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        }
+      ],
+      "effects": {
+        "generation": 67
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        }
+      ],
+      "effects": {
+        "generation": 82
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 48
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 12
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 1
+        }
+      ],
+      "effects": {
+        "generation": 100
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 64
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 16
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        }
+      ],
+      "effects": {
+        "generation": 120
+      }
+    }
+  ]
+}

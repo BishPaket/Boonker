@@ -27,7 +27,7 @@ public final class RadiationHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || !ClientState.hasData || !BunkerClientConfig.HUD_ENABLED.get()) return;
 
-        boolean life = ClientState.air >= 0 || ClientState.unpowered;
+        boolean life = ClientState.air >= 0 || ClientState.unpowered || ClientState.leaking;
         int height = HEIGHT + (life ? 11 : 0);
         int x = BunkerClientConfig.HUD_OFFSET_X.get();
         int y = BunkerClientConfig.HUD_OFFSET_Y.get();
@@ -59,6 +59,7 @@ public final class RadiationHud {
             case SUIT -> suitIcon();
             case BUNKER -> bunkerIcon();
             case SAFE_ZONE -> new ItemStack(ModItems.SAFE_ZONE.get());
+            case IMMUNE -> new ItemStack(net.minecraft.world.item.Items.MILK_BUCKET);
             default -> ItemStack.EMPTY;
         };
         int textX = x + 3;
@@ -96,6 +97,8 @@ public final class RadiationHud {
                 Component t = Component.translatable("hud.bunker.air", air);
                 g.drawString(font, t, cx, y, air < 25 ? 0xFFFF5555 : air < 50 ? 0xFFFFAA00 : 0xFFAADDFF, true);
             }
+        } else if (ClientState.leaking) {
+            if (!blinkOff) g.drawString(font, Component.translatable("hud.bunker.leaking"), cx, y, 0xFFFF5555, true);
         } else if (ClientState.unpowered) {
             g.drawString(font, Component.translatable("hud.bunker.unpowered"), cx, y, 0xFFFF5555, true);
         }

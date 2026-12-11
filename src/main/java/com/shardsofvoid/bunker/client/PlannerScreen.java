@@ -199,6 +199,13 @@ public class PlannerScreen extends Screen {
         if (previewButton != null) previewButton.setMessage(previewLabel());
     }
 
+    /** Внутренний размер по оси стены dir (0 вниз, 1 вверх, 2 север, 3 юг, 4 запад, 5 восток) из границ {minX,minY,minZ,maxX,maxY,maxZ}. */
+    private static int innerAlong(int[] b, int dir) {
+        if (b.length < 6) return 0;
+        int axis = dir < 2 ? 1 : dir < 4 ? 2 : 0;
+        return b[axis + 3] - b[axis] - 1;
+    }
+
     private static final String[] WALL_KEYS = {"down", "up", "north", "south", "west", "east"};
 
     /** Режим «Комнаты»: выбор области, стены ± и «Перестроить», «Улучшить». */
@@ -213,6 +220,11 @@ public class PlannerScreen extends Screen {
             int cy = y + (d / 2) * 16;
             Button minus = Button.builder(Component.literal("−"), b -> wall(dir, -1)).bounds(cx + 34, cy, 18, 14).build();
             Button plus = Button.builder(Component.literal("+"), b -> wall(dir, 1)).bounds(cx + 54, cy, 18, 14).build();
+            int limit = dir < 2 ? data.getInt("selMaxV") : data.getInt("selMaxH");
+            if (innerAlong(data.getIntArray("selBounds"), dir) >= limit) {
+                plus.active = false;
+                plus.setTooltip(Tooltip.create(Component.translatable("gui.bunker.size.at_limit", limit)));
+            }
             if (dir < shared.length && shared[dir] != 0) {
                 minus.active = false;
                 plus.active = false;
@@ -224,12 +236,7 @@ public class PlannerScreen extends Screen {
             addRenderableWidget(plus);
         }
         y += 52;
-        Button upgrade = Button.builder(Component.translatable("gui.bunker.button.upgrade"), b -> send("upgrade")).bounds(px, y, 72, 16).build();
-        upgrade.active = data.getBoolean("canUpgrade");
-        upgrade.setTooltip(Tooltip.create(data.contains("upgradeInfo") ? parse(data.getString("upgradeInfo"))
-                : Component.translatable("gui.bunker.upgrade.max")));
-        addRenderableWidget(upgrade);
-        Button reset = Button.builder(Component.translatable("gui.bunker.button.reset"), b -> send("reset")).bounds(px + 76, y, 74, 16).build();
+        Button reset = Button.builder(Component.translatable("gui.bunker.button.reset"), b -> send("reset")).bounds(px, y, 150, 16).build();
         reset.active = data.contains("edit");
         addRenderableWidget(reset);
 
@@ -263,8 +270,9 @@ public class PlannerScreen extends Screen {
         String name = font.plainSubstrByWidth(parse(data.getString("selName")).getString(), 116);
         g.drawCenteredString(font, name, px + 75, y + 13, 0xFFFFD54A);
         y += 28;
-        line(g, Component.translatable("gui.bunker.planner.room_info", com.shardsofvoid.bunker.radiation.RadiationSystem.roman(data.getInt("selLevel")),
-                data.getString("selSize"), data.getInt("selFe")), px, y, 0xFFCCCCCC);
+        line(g, Component.translatable("gui.bunker.planner.room_info", data.getString("selSize"), data.getInt("selFe"),
+                Component.translatable(data.getBoolean("selSealed") ? "gui.bunker.area.sealed_short" : "gui.bunker.area.leak_short")),
+                px, y, data.getBoolean("selSealed") ? 0xFFCCCCCC : 0xFFFF6B6B);
         y += 12;
         for (int d = 0; d < 6; d++) {
             int cx = px + (d % 2) * 76;
@@ -276,9 +284,7 @@ public class PlannerScreen extends Screen {
             line(g, Component.translatable("gui.bunker.planner.summary_new", data.getString("editSize"), data.getInt("editFe")), px, y, 0xFF8FD3FF);
             y += 10;
         }
-        boolean budgetOk = data.getInt("used") <= data.getInt("budget");
-        line(g, Component.translatable("gui.bunker.size.expansion", data.getInt("used"), data.getInt("budget")), px, y,
-                budgetOk ? 0xFF7CDB7C : 0xFFFF6B6B);
+        line(g, Component.translatable("gui.bunker.size.limits", data.getInt("selMaxH"), data.getInt("selMaxV")), px, y, 0xFF777777);
         y += 10;
         if (data.contains("metal")) {
             int need = data.getInt("metal"), have = data.getInt("metalHave");
@@ -486,9 +492,7 @@ public class PlannerScreen extends Screen {
         if (data.contains("draft")) {
             line(g, Component.translatable("gui.bunker.planner.summary", data.getString("draftSize"), data.getInt("draftFe")), px, y, 0xFFCCCCCC);
             y += 10;
-            boolean budgetOk = data.getInt("used") <= data.getInt("budget");
-            line(g, Component.translatable("gui.bunker.size.expansion", data.getInt("used"), data.getInt("budget")), px, y,
-                    budgetOk ? 0xFF7CDB7C : 0xFFFF6B6B);
+            line(g, Component.translatable("gui.bunker.size.limits", data.getInt("maxH"), data.getInt("maxV")), px, y, 0xFF777777);
             y += 10;
             if (data.contains("metal")) {
                 int need = data.getInt("metal"), have = data.getInt("metalHave");

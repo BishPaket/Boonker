@@ -1,0 +1,86 @@
+{
+  "icon": "minecraft:oak_door",
+  "x": 1,
+  "y": 2,
+  "order": 50,
+  "base": {
+    "max_rooms": 0
+  },
+  "levels": [
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 16
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 16
+        }
+      ],
+      "effects": {
+        "max_rooms": 1
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 24
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 8
+        }
+      ],
+      "requires": {
+        "core_power": 1
+      },
+      "effects": {
+        "max_rooms": 2
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        }
+      ],
+      "requires": {
+        "core_power": 2,
+        "room_cells": 1
+      },
+      "effects": {
+        "max_rooms": 3
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 48
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 1
+        }
+      ],
+      "requires": {
+        "core_power": 3,
+        "room_cells": 2
+      },
+      "effects": {
+        "max_rooms": 4
+      }
+    }
+  ]
+}
