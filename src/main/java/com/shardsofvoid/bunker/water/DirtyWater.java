@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.event.level.block.CropGrowEvent;
  */
 public final class DirtyWater {
     /** Версия прохода замены. Поднять, если правила замены поменяются и старые чанки нужно пройти заново. */
-    public static final int PASS_VERSION = 1;
+    public static final int PASS_VERSION = 2;
 
     private DirtyWater() {}
 
@@ -114,7 +115,11 @@ public final class DirtyWater {
         return changed;
     }
 
-    /** Чем заменить блок, или null — не трогать. Залитые водой блоки (ступени, плиты) не трогаем: жижа не умеет «заливать» блоки. */
+    /**
+     * Чем заменить блок, или null — не трогать. Жижа не умеет «заливать» блоки, поэтому залитые водой блоки
+     * (лишайник, ступени, плиты) иначе остались бы источниками чистой воды: заменяемые растения становятся жижей,
+     * остальное просто осушается (waterlogged=false).
+     */
     private static BlockState replacement(BlockState state, boolean plants) {
         Block block = state.getBlock();
         if (block == Blocks.WATER) {
@@ -123,6 +128,10 @@ public final class DirtyWater {
         if (plants && (block == Blocks.SEAGRASS || block == Blocks.TALL_SEAGRASS || block == Blocks.KELP
                 || block == Blocks.KELP_PLANT || block == Blocks.BUBBLE_COLUMN)) {
             return ModFluids.BLOCK.get().defaultBlockState();
+        }
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
+            if (plants && state.canBeReplaced()) return ModFluids.BLOCK.get().defaultBlockState();
+            return state.setValue(BlockStateProperties.WATERLOGGED, false);
         }
         return null;
     }
