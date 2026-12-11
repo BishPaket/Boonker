@@ -185,7 +185,7 @@ public class MachineBlock extends BaseEntityBlock {
     }
 
     /** Бутылка чистой воды: предмет из конфига water.bottleItem, по умолчанию «Очищенная вода» Wastelands; нет его — обычная вода. */
-    private static ItemStack cleanBottle() {
+    public static ItemStack cleanBottle() {
         String id = com.shardsofvoid.bunker.config.BunkerConfig.WATER_BOTTLE_ITEM.get();
         net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.tryParse(id);
         if (rl != null && rl.equals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("potion"))) {
