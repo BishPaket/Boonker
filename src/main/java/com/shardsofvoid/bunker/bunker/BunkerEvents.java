@@ -49,6 +49,38 @@ public final class BunkerEvents {
             giveCore(player);
             player.setData(ModAttachments.CORE_GIVEN, true);
         }
+        if (BunkerConfig.STARTER_KIT_ENABLED.get() && !player.getData(ModAttachments.STARTER_KIT_GIVEN)) {
+            giveStarterKit(player);
+            player.setData(ModAttachments.STARTER_KIT_GIVEN, true);
+        }
+    }
+
+    /** Металла на оболочку стандартного ядра: оболочка базовой области минус само ядро и гермодверь (2 блока) в стене. */
+    public static int standardShellMetal() {
+        Area base = Area.centered(net.minecraft.core.BlockPos.ZERO, net.minecraft.core.BlockPos.ZERO);
+        int shell = BunkerGeometry.expectedShell(List.of(base)).size();
+        return Math.max(0, shell - 1 - 2 * Math.min(1, BunkerConfig.STARTER_KIT_DOORS.get()));
+    }
+
+    /** Стартовый набор: иммунитет к радиации, гермодверь и металл на стандартное ядро. Выдаётся один раз. */
+    public static void giveStarterKit(ServerPlayer player) {
+        int seconds = BunkerConfig.STARTER_KIT_IMMUNITY_SECONDS.get();
+        if (seconds > 0) {
+            player.setData(ModAttachments.RAD_IMMUNE_UNTIL, player.serverLevel().getGameTime() + seconds * 20L);
+        }
+        int metal = BunkerConfig.STARTER_KIT_METAL.get();
+        if (metal < 0) metal = standardShellMetal();
+        List<ItemStack> kit = new ArrayList<>();
+        int doors = BunkerConfig.STARTER_KIT_DOORS.get();
+        if (doors > 0) kit.add(new ItemStack(com.shardsofvoid.bunker.registry.ModMachines.BUNKER_DOOR_ITEM.get(), doors));
+        for (int left = metal; left > 0; left -= 64) kit.add(new ItemStack(ModItems.BUNKER_METAL.get(), Math.min(64, left)));
+        for (ItemStack stack : kit) {
+            if (!player.getInventory().add(stack)) {
+                BunkerManager.dropForOwner(player.serverLevel(), player.blockPosition(), stack, player.getUUID());
+            }
+        }
+        player.sendSystemMessage(Component.translatable("message.bunker.starter_kit", metal, doors, Math.round(seconds / 60.0))
+                .withStyle(ChatFormatting.YELLOW));
     }
 
     /** Выдать ядро; если инвентарь полон — бросить под ноги, подобрать может только владелец. */

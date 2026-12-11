@@ -53,6 +53,10 @@ public final class BunkerConfig {
     public static final ModConfigSpec.IntValue BUNKER_CORE_MAX_Y;
     public static final ModConfigSpec.BooleanValue BUNKER_CORE_REQUIRE_UNDERGROUND;
     public static final ModConfigSpec.BooleanValue BUNKER_CORE_KEEP_ON_DEATH;
+    public static final ModConfigSpec.BooleanValue STARTER_KIT_ENABLED;
+    public static final ModConfigSpec.IntValue STARTER_KIT_IMMUNITY_SECONDS;
+    public static final ModConfigSpec.IntValue STARTER_KIT_METAL;
+    public static final ModConfigSpec.IntValue STARTER_KIT_DOORS;
     public static final ModConfigSpec.IntValue BUNKER_MAX_PER_PLAYER;
     public static final ModConfigSpec.IntValue BUNKER_VALIDATION_INTERVAL;
     public static final ModConfigSpec.IntValue BUNKER_VALIDATIONS_PER_TICK;
@@ -229,6 +233,16 @@ public final class BunkerConfig {
                 .define("requireUnderground", true);
         BUNKER_CORE_KEEP_ON_DEATH = b.comment("Предмет ядра остаётся у игрока после смерти.")
                 .define("keepOnDeath", true);
+        b.pop();
+        b.push("starterKit");
+        STARTER_KIT_ENABLED = b.comment("Стартовый набор при первом входе игрока: иммунитет к радиации, гермодверь и бункерный металл.")
+                .define("enabled", true);
+        STARTER_KIT_IMMUNITY_SECONDS = b.comment("Иммунитет к радиации, секунд (0 — без иммунитета).")
+                .defineInRange("immunitySeconds", 300, 0, 86400);
+        STARTER_KIT_METAL = b.comment("Бункерный металл, штук. -1 — ровно на оболочку стандартного ядра 3×3×3 без расширений",
+                        "(98 блоков оболочки минус ядро и гермодверь в стене = 95).")
+                .defineInRange("metal", -1, -1, 10000);
+        STARTER_KIT_DOORS = b.comment("Гермодверей в наборе.").defineInRange("doors", 1, 0, 64);
         b.pop();
         b.push("validation");
         BUNKER_VALIDATION_INTERVAL = b.comment("Страховочная перепроверка, тиков.")

@@ -59,6 +59,7 @@ public final class RadiationHud {
             case SUIT -> suitIcon();
             case BUNKER -> bunkerIcon();
             case SAFE_ZONE -> new ItemStack(ModItems.SAFE_ZONE.get());
+            case IMMUNE -> new ItemStack(net.minecraft.world.item.Items.MILK_BUCKET);
             default -> ItemStack.EMPTY;
         };
         int textX = x + 3;

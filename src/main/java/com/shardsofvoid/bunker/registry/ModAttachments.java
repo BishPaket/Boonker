@@ -24,6 +24,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Boolean>> CORE_GIVEN = ATTACHMENTS.register("bunker_core_given",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
+    /** Стартовый набор (иммунитет, гермодверь, металл) уже выдан этому игроку. */
+    public static final Supplier<AttachmentType<Boolean>> STARTER_KIT_GIVEN = ATTACHMENTS.register("bunker_starter_kit_given",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+
+    /** Игровое время мира, до которого у игрока иммунитет к радиации (0 — нет). */
+    public static final Supplier<AttachmentType<Long>> RAD_IMMUNE_UNTIL = ATTACHMENTS.register("radiation_immune_until",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
+
     /** UUID бункера игрока строкой; пустая строка — бункера нет. */
     public static final Supplier<AttachmentType<String>> BUNKER_ID = ATTACHMENTS.register("bunker_id",
             () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());

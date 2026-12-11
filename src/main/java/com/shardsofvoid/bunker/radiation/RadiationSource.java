@@ -2,7 +2,8 @@ package com.shardsofvoid.bunker.radiation;
 
 /** Источник защиты для HUD. */
 public enum RadiationSource {
-    NONE, SUIT, BUNKER, SAFE_ZONE;
+    /** IMMUNE — стартовый иммунитет новичка (bunker.starterKit). Новые значения — только в конец: номер уходит клиенту. */
+    NONE, SUIT, BUNKER, SAFE_ZONE, IMMUNE;
 
     private static final RadiationSource[] VALUES = values();
 
