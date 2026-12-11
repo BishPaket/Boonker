@@ -79,11 +79,6 @@ public final class Area {
         return Math.max(0, innerX()) * Math.max(0, innerY()) * Math.max(0, innerZ());
     }
 
-    /** Использованный бюджет расширения: сумма сдвигов стен от базового 3×3×3. */
-    public int expansionUsed() {
-        return (innerX() - BASE_INNER) + (innerY() - BASE_INNER) + (innerZ() - BASE_INNER);
-    }
-
     public String sizeText() {
         return innerX() + "×" + innerY() + "×" + innerZ();
     }

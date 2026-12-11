@@ -48,6 +48,13 @@ public final class BunkerModClient {
             }
         }, ModItems.RADSUIT_HELMET.get(), ModItems.RADSUIT_CHESTPLATE.get(), ModItems.RADSUIT_LEGGINGS.get(), ModItems.RADSUIT_BOOTS.get()));
 
+        // загрязнённая вода: текстуры ванильной воды, мутный цвет, полупрозрачный слой
+        modBus.addListener(RegisterClientExtensionsEvent.class, e -> e.registerFluidType(new DirtyWaterClient(), com.shardsofvoid.bunker.registry.ModFluids.TYPE.get()));
+        modBus.addListener(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class, e -> e.enqueueWork(DirtyWaterClient::setRenderLayers));
+        modBus.addListener(RegisterColorHandlersEvent.Item.class, e -> e.register(
+                (stack, tintIndex) -> tintIndex == 0 ? com.shardsofvoid.bunker.registry.ModFluids.COLOR : 0xFFFFFFFF,
+                com.shardsofvoid.bunker.registry.ModFluids.BOTTLE.get()));
+
         // v3: экраны энергоблоков и манекен станции костюмов
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(ModMachines.MACHINE_MENU.get(), MachineScreen::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,

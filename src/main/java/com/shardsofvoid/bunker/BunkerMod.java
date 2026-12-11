@@ -7,7 +7,7 @@ import com.shardsofvoid.bunker.bunker.BunkerActions;
 import com.shardsofvoid.bunker.bunker.BunkerCommands;
 import com.shardsofvoid.bunker.bunker.BunkerEvents;
 import com.shardsofvoid.bunker.bunker.BunkerManager;
-import com.shardsofvoid.bunker.bunker.BunkerUpgrades;
+import com.shardsofvoid.bunker.bunker.BunkerTree;
 import com.shardsofvoid.bunker.config.BunkerClientConfig;
 import com.shardsofvoid.bunker.config.BunkerConfig;
 import com.shardsofvoid.bunker.config.BunkerStartupConfig;
@@ -20,7 +20,9 @@ import com.shardsofvoid.bunker.item.EnergyCellItem;
 import com.shardsofvoid.bunker.registry.ModComponents;
 import com.shardsofvoid.bunker.registry.ModMachines;
 import com.shardsofvoid.bunker.registry.ModItems;
+import com.shardsofvoid.bunker.registry.ModFluids;
 import com.shardsofvoid.bunker.registry.ModMisc;
+import com.shardsofvoid.bunker.water.DirtyWater;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,6 +90,11 @@ public final class BunkerMod {
         ModBlocks.BLOCKS.register(modBus);
         ModBlocks.BLOCK_ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
+        // загрязнённая вода Wastelands
+        ModFluids.TYPES.register(modBus);
+        ModFluids.FLUIDS.register(modBus);
+        ModFluids.BLOCKS.register(modBus);
+        ModFluids.ITEMS.register(modBus);
         ModItems.ARMOR_MATERIALS.register(modBus);
         ModItems.TABS.register(modBus);
         ModMisc.SOUNDS.register(modBus);
@@ -100,6 +107,15 @@ public final class BunkerMod {
         ModMisc.LOOT_FUNCTIONS.register(modBus);
         ModMisc.FEATURES.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, BunkerMod::registerCapabilities);
+        // Встроенный датапак мира Wastelands (packs/sov_world): Big Lost City в биомах Wastelands и со спавнерами
+        // мутантов, без поселений/дорог Wastelands, без странствующего торговца, небо до Y=640.
+        // Включается сам в новых и старых мирах, выключается /datapack disable "mod/bunker:packs/sov_world".
+        modBus.addListener(net.neoforged.neoforge.event.AddPackFindersEvent.class, e -> e.addPackFinders(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, "packs/sov_world"),
+                net.minecraft.server.packs.PackType.SERVER_DATA,
+                net.minecraft.network.chat.Component.literal("Shards of Void: мир Wastelands"),
+                net.minecraft.server.packs.repository.PackSource.BUILT_IN, false,
+                net.minecraft.server.packs.repository.Pack.Position.TOP));
 
         modBus.addListener(RegisterPayloadHandlersEvent.class, ModNetwork::register);
 
@@ -133,12 +149,19 @@ public final class BunkerMod {
         game.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, SelfTest::onServerStarted);
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> BunkerActions.forget(e.getEntity().getUUID()));
         game.addListener(AnvilUpdateEvent.class, BunkerEvents::onAnvilUpdate);
+        // безопасные зоны: ломать и ставить блоки — только операторы
+        com.shardsofvoid.bunker.safezone.SafeZoneProtection.register(game);
+
+        // загрязнённая вода
+        game.addListener(ChunkEvent.Load.class, DirtyWater::onChunkLoad);
+        game.addListener(PlayerInteractEvent.RightClickItem.class, DirtyWater::onRightClickItem);
+        game.addListener(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.class, DirtyWater::onCropGrow);
 
         game.addListener(RegisterCommandsEvent.class, e -> {
             RadiationCommands.register(e.getDispatcher());
             BunkerCommands.register(e.getDispatcher());
         });
-        game.addListener(AddReloadListenerEvent.class, e -> e.addListener(new BunkerUpgrades()));
+        game.addListener(AddReloadListenerEvent.class, e -> e.addListener(new BunkerTree()));
         game.addListener(ServerStoppedEvent.class, e -> {
             BunkerManager.clearAll();
             RadiationSystem.clearAll();

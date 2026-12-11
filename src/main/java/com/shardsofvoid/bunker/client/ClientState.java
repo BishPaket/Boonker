@@ -20,6 +20,8 @@ public final class ClientState {
     public static int areaIndex = -1;
     public static String areaName = "";
     public static boolean unpowered;
+    /** Игрок в негерметичной области бункера. */
+    public static boolean leaking;
     /** Когда показывать имя области над хотбаром (v3 6.3: 2 секунды при переходе). */
     public static long areaTitleUntil;
 
@@ -53,6 +55,7 @@ public final class ClientState {
         areaIndex = -1;
         areaName = "";
         unpowered = false;
+        leaking = false;
         areaTitleUntil = 0;
         boxes = List.of();
         missing = List.of();

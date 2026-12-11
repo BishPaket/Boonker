@@ -97,6 +97,11 @@ public final class BunkerManager {
 
     // ================================================================ доступ
 
+    /** Сообщение о лимите комнат: при нуле — подсказка открыть комнаты в древе. */
+    public static net.minecraft.network.chat.MutableComponent roomLimitMessage(int rooms, int max) {
+        return max <= 0 ? Component.translatable("message.bunker.room.locked") : Component.translatable("message.bunker.room.limit", rooms, max);
+    }
+
     public static BunkerManager get(ServerLevel level) {
         return MANAGERS.computeIfAbsent(level.dimension(), k -> new BunkerManager(level));
     }
@@ -175,7 +180,7 @@ public final class BunkerManager {
         if (inZone(b, pos)) return true;
         if (b.zone == null || !b.isActive()) return false;
         for (Area a : b.areas()) {
-            if (a.isShell(pos.getX(), pos.getY(), pos.getZ())) return true;
+            if (b.isAreaSealed(a) && a.isShell(pos.getX(), pos.getY(), pos.getZ())) return true;
         }
         return false;
     }
@@ -209,14 +214,15 @@ public final class BunkerManager {
     // ================================================================ зона
 
     /**
-     * Сведения о ячейке защитного объёма. protectedHere = false — комната отключена или обесточена
-     * (v3 3.5): игрок в ней набирает дозу, HUD показывает «Комната обесточена».
+     * Сведения о ячейке бункера. protectedHere = false — комната отключена, обесточена (v3 3.5) или негерметична
+     * (leaking): игрок в ней набирает дозу, HUD показывает причину.
      */
-    public record ZoneInfo(Bunker bunker, Area area, boolean protectedHere, double doseDecay, List<BunkerUpgrades.EffectDef> effectDefs) {
+    public record ZoneInfo(Bunker bunker, Area area, boolean protectedHere, boolean leaking, double doseDecay,
+                           List<BunkerTree.EffectDef> effectDefs) {
         public List<MobEffectInstance> effects(int duration) {
             if (effectDefs.isEmpty() || !protectedHere) return List.of();
             List<MobEffectInstance> out = new ArrayList<>(effectDefs.size());
-            for (BunkerUpgrades.EffectDef d : effectDefs) out.add(d.create(duration));
+            for (BunkerTree.EffectDef d : effectDefs) out.add(d.create(duration));
             return out;
         }
     }
@@ -226,12 +232,28 @@ public final class BunkerManager {
         BunkerManager m = MANAGERS.get(level.dimension());
         if (m == null) return null;
         Bunker b = m.zoneIndex.get(pos.asLong());
-        if (b == null || !b.isActive()) return null;
+        if (b == null || !b.isActive()) return m.leakAt(pos);
         Area area = b.areaAt(pos.getX(), pos.getY(), pos.getZ());
         if (area == null) area = b.coreArea;
-        BunkerUpgrades.LevelDef def = area == b.coreArea ? BunkerUpgrades.core(b.level) : BunkerUpgrades.room(area.level);
+        BunkerTree.Stats stats = b.stats();
         boolean on = b.isAreaOn(area);
-        return new ZoneInfo(b, area, on, on ? def.doseDecay() : 0, def.effects());
+        return new ZoneInfo(b, area, on, false, on ? stats.doseDecay() : 0, stats.effects());
+    }
+
+    /** Ячейка внутри негерметичной области активного бункера: защиты нет, но HUD знает, где игрок. */
+    @Nullable
+    private ZoneInfo leakAt(BlockPos pos) {
+        List<Bunker> list = byChunk.get(ChunkPos.asLong(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())));
+        if (list == null) return null;
+        for (Bunker b : list) {
+            if (!b.isActive()) continue;
+            for (Area a : b.areas()) {
+                if (a.isInterior(pos.getX(), pos.getY(), pos.getZ()) && !b.isAreaSealed(a)) {
+                    return new ZoneInfo(b, a, false, true, 0, List.of());
+                }
+            }
+        }
+        return null;
     }
 
     // ================================================================ индексы
@@ -476,9 +498,10 @@ public final class BunkerManager {
         State old = b.state;
         State next;
         LongOpenHashSet zone = null;
+        // изоляция по комнатам: бункер активен, пока герметична хотя бы одна область
         if (!ActivationConditions.allOk(conditions)) {
             next = State.NOT_READY;
-        } else if (b.sealed && r.complete()) {
+        } else if (r.zone() != null && !r.sealed().isEmpty()) {
             next = State.ACTIVE;
             zone = r.zone();
         } else {
@@ -486,10 +509,23 @@ public final class BunkerManager {
         }
         setZone(b, zone);
         b.state = next;
+        java.util.Set<Area> sealedBefore = new java.util.HashSet<>(b.sealedAreas);
+        b.sealedAreas.clear();
+        if (next == State.ACTIVE) b.sealedAreas.addAll(r.sealed());
+        if (old == State.ACTIVE && next == State.ACTIVE && !b.awaitingRestore) {
+            for (Area a : b.areas()) {
+                boolean was = sealedBefore.contains(a), now = b.sealedAreas.contains(a);
+                if (was && !now) {
+                    notifyOwner(b, Component.translatable("message.bunker.area.leak", EnergySystem.roomName(b, a)).withStyle(ChatFormatting.RED), true);
+                } else if (!was && now) {
+                    notifyOwner(b, Component.translatable("message.bunker.area.sealed", EnergySystem.roomName(b, a)).withStyle(ChatFormatting.GREEN), false);
+                }
+            }
+        }
 
         boolean wasActive = old == State.ACTIVE || b.awaitingRestore;
         if (next == State.ACTIVE) {
-            b.breached = false;
+            b.breached = b.sealedAreas.size() < b.areas().size();
             b.doorBreach = false;
             if (old != State.ACTIVE && !b.awaitingRestore) notifyOwner(b, Component.translatable("message.bunker.activated")
                     .withStyle(ChatFormatting.GREEN), false);
@@ -623,9 +659,9 @@ public final class BunkerManager {
         if (!b.owner.equals(player.getUUID()) && !player.hasPermissions(2)) {
             return new Placement(Component.translatable("message.bunker.room.not_owner").withStyle(ChatFormatting.RED), List.of());
         }
-        int max = BunkerUpgrades.maxRooms(b.level);
+        int max = b.maxRooms();
         if (b.rooms.size() >= max) {
-            return new Placement(Component.translatable("message.bunker.room.limit", b.rooms.size(), max).withStyle(ChatFormatting.RED), List.of());
+            return new Placement(roomLimitMessage(b.rooms.size(), max).withStyle(ChatFormatting.RED), List.of());
         }
         List<Area> variants = m.roomVariants(b, pos);
         if (variants.isEmpty()) {
@@ -691,7 +727,7 @@ public final class BunkerManager {
         if (state.hasProperty(BunkerPartBlock.LEVEL)) level.setBlock(area.anchor, state.setValue(BunkerPartBlock.LEVEL, roomLevel), 3);
         if (player != null) {
             player.displayClientMessage(Component.translatable("message.bunker.room.placed", b.rooms.size(),
-                    BunkerUpgrades.maxRooms(b.level)).withStyle(ChatFormatting.GREEN), true);
+                    b.maxRooms()).withStyle(ChatFormatting.GREEN), true);
         }
         structureChanged(b);
     }
@@ -705,8 +741,8 @@ public final class BunkerManager {
     @Nullable
     public Component confirmPlacement(Bunker b, BlockPos pos, int variant, ServerPlayer player) {
         if (!b.pendingRooms.contains(pos)) return Component.translatable("message.bunker.room.not_pending");
-        int max = BunkerUpgrades.maxRooms(b.level);
-        if (b.rooms.size() >= max) return Component.translatable("message.bunker.room.limit", b.rooms.size(), max);
+        int max = b.maxRooms();
+        if (b.rooms.size() >= max) return roomLimitMessage(b.rooms.size(), max);
         List<Area> variants = roomVariants(b, pos);
         if (variant < 0 || variant >= variants.size()) return Component.translatable("message.bunker.room.no_variant");
         int lvl = level.getBlockEntity(pos) instanceof BunkerPartBlockEntity be ? be.level() : 1;
@@ -736,35 +772,17 @@ public final class BunkerManager {
 
     // ================================================================ размер области (v3 1.3, 1.6)
 
-    public static int expansionBudget(Bunker b, Area a) {
-        int base = a == b.coreArea ? BunkerUpgrades.core(b.level).expansion() : BunkerUpgrades.room(a.level).expansion();
-        return base + activeTier(b) * BunkerConfig.EXPANSION_TIER_BUDGET.get();
+    /** Предел внутреннего размера по X/Z для области (ядро и комнаты — разные узлы древа). */
+    public static int maxHorizontal(Bunker b, Area a) {
+        return b.maxXZ(a);
     }
 
-    /** Бюджет новой комнаты заданного уровня (пульт проектирования). */
-    public static int roomBudget(Bunker b, int roomLevel) {
-        return BunkerUpgrades.room(roomLevel).expansion() + activeTier(b) * BunkerConfig.EXPANSION_TIER_BUDGET.get();
-    }
-
-    /** Улучшения расширений действуют, пока ядро на III уровне. */
-    public static int activeTier(Bunker b) {
-        return b.level >= 3 ? Math.min(b.expansionTier, maxTier()) : 0;
-    }
-
-    public static int maxTier() {
-        return BunkerConfig.EXPANSION_TIER_COST.get().size();
-    }
-
-    public static int maxHorizontal(Bunker b) {
-        return BunkerConfig.AREA_MAX_HORIZONTAL.get() + activeTier(b) * BunkerConfig.EXPANSION_TIER_HORIZONTAL.get();
-    }
-
-    public static int maxVertical(Bunker b) {
-        return BunkerConfig.AREA_MAX_VERTICAL.get();
+    public static int maxVertical(Bunker b, Area a) {
+        return b.maxY(a);
     }
 
     /**
-     * Применить новые границы области. Проверки v3 1.6: бюджет и предел по оси, нет пересечений,
+     * Применить новые границы области. Проверки: предел по оси (древо улучшений), нет пересечений,
      * общие стены на месте, комнаты связаны с ядром, якорь в допустимой позиции; сдвиг ядра — только без комнат.
      * Возвращает причину отказа или null.
      */
@@ -772,17 +790,13 @@ public final class BunkerManager {
     public Component checkBounds(Bunker b, Area area, int[] nb) {
         Area test = area.copy();
         test.setBounds(nb);
-        int maxH = maxHorizontal(b);
-        int maxV = maxVertical(b);
+        int maxH = b.maxXZ(area);
+        int maxV = b.maxY(area);
         if (test.innerX() < Area.BASE_INNER || test.innerY() < Area.BASE_INNER || test.innerZ() < Area.BASE_INNER) {
             return Component.translatable("message.bunker.size.too_small");
         }
         if (test.innerX() > maxH || test.innerZ() > maxH || test.innerY() > maxV) {
             return Component.translatable("message.bunker.size.axis_limit", maxH, maxV);
-        }
-        int budget = expansionBudget(b, area);
-        if (test.expansionUsed() > budget) {
-            return Component.translatable("message.bunker.size.budget", test.expansionUsed(), budget);
         }
         if (!test.isValidAnchor(area.anchor)) return Component.translatable("message.bunker.size.anchor");
         boolean moved = !test.sameBounds(area) && test.sameSize(area);
@@ -853,18 +867,12 @@ public final class BunkerManager {
 
     // ================================================================ уровни
 
-    public void setCoreLevel(Bunker b, int lvl) {
-        b.level = Math.max(1, Math.min(3, lvl));
+    /** Ранг узла древа: пересчёт возможностей, модель ядра, сохранение. */
+    public void setTreeRank(Bunker b, String node, int rank) {
+        b.setRank(node, rank);
         updateLevelProperty(b.core, b.level);
         data.setDirty();
-    }
-
-    public void setRoomLevel(Bunker b, BlockPos room, int lvl) {
-        Area a = b.rooms.get(room);
-        if (a == null) return;
-        a.level = Math.max(1, Math.min(3, lvl));
-        updateLevelProperty(room, a.level);
-        data.setDirty();
+        cablesDirty = true;
     }
 
     private void updateLevelProperty(BlockPos pos, int lvl) {

@@ -49,6 +49,7 @@ public final class BunkerActions {
     public static final int TAB_ENERGY = 2;
     public static final int TAB_LIFE = 3;
     public static final int TAB_SIZE = 4;
+    public static final int TAB_TREE = 5;
 
     private static final double MAX_DISTANCE_SQR = 8.0 * 8.0;
     private static final int RATE_LIMIT = 10;
@@ -225,7 +226,7 @@ public final class BunkerActions {
             case "tab" -> {
                 int tab = args.getInt("tab");
                 if (t.room() && tab != TAB_OVERVIEW && tab != TAB_SIZE) tab = TAB_OVERVIEW;
-                v.tab = Math.max(0, Math.min(TAB_SIZE, tab));
+                v.tab = Math.max(0, Math.min(TAB_TREE, tab));
                 v.confirmRoom = null;
                 if (v.tab == TAB_SIZE && v.draft != null) m.sendPreview(player, b, List.of(draftArea(area, v.draft)));
             }
@@ -234,8 +235,9 @@ public final class BunkerActions {
                 m.validateNow(b);
                 m.sendHighlight(player, b, true);
             }
-            case "upgrade" -> upgrade(player, t, v);
-            case "expand_tier" -> expandTier(player, t, v);
+            case "tree" -> {
+                if (!t.room()) buyNode(player, t, v, args.getString("node"));
+            }
             case "lock" -> {
                 if (!t.room()) {
                     b.doorsLocked = !b.doorsLocked;
@@ -399,69 +401,56 @@ public final class BunkerActions {
                 EnergySystem.roomName(b, target)), false);
     }
 
-    // ================================================================ улучшение
+    // ================================================================ древо улучшений
 
-    private static int currentLevel(Target t) {
-        return t.room() ? t.area().level : t.bunker().level;
-    }
-
-    private static BunkerUpgrades.LevelDef nextDef(Target t) {
-        int next = currentLevel(t) + 1;
-        return t.room() ? BunkerUpgrades.room(next) : BunkerUpgrades.core(next);
-    }
-
-    /** null — можно улучшать, иначе причина. */
+    /** null — следующий ранг узла можно купить, иначе причина. */
     @Nullable
-    private static Component upgradeBlocker(ServerPlayer player, Target t) {
-        Bunker b = t.bunker();
-        if (currentLevel(t) >= 3) return Component.translatable("gui.bunker.upgrade.max");
+    static Component treeBlocker(ServerPlayer player, Bunker b, @Nullable BunkerTree.Node node) {
+        if (node == null) return Component.translatable("gui.bunker.tree.unknown");
+        int rank = b.rank(node.id());
+        if (rank >= node.maxRank()) return Component.translatable("gui.bunker.upgrade.max");
+        Component req = BunkerTree.missingRequirement(node, b.tree);
+        if (req != null) return req;
         if (BunkerConfig.UPGRADE_REQUIRES_ACTIVE.get() && b.state != State.ACTIVE) {
             return Component.translatable("gui.bunker.upgrade.need_active");
         }
-        if (!player.hasInfiniteMaterials()) {
-            if (!canPay(player, t.bunker(), nextDef(t).cost())) return Component.translatable("gui.bunker.upgrade.not_enough");
-        }
+        if (!canPay(player, b, node.levels().get(rank).cost())) return Component.translatable("gui.bunker.upgrade.not_enough");
         return null;
     }
 
-    private static void upgrade(ServerPlayer player, Target t, View v) {
-        Component blocker = upgradeBlocker(player, t);
+    private static void buyNode(ServerPlayer player, Target t, View v, String id) {
+        Bunker b = t.bunker();
+        BunkerTree.Node node = BunkerTree.node(id);
+        Component blocker = treeBlocker(player, b, node);
+        if (blocker == null && !pay(player, b, node.levels().get(b.rank(id)).cost())) {
+            blocker = Component.translatable("gui.bunker.upgrade.not_enough");
+        }
         if (blocker != null) {
             v.message = blocker;
             v.messageOk = false;
             return;
         }
-        Bunker b = t.bunker();
-        BunkerUpgrades.LevelDef def = nextDef(t);
-        if (!pay(player, b, def.cost())) {
-            v.message = Component.translatable("gui.bunker.upgrade.not_enough");
-            v.messageOk = false;
-            return;
-        }
-        if (t.room()) {
-            t.manager().setRoomLevel(b, t.pos(), def.level());
-        } else {
-            t.manager().setCoreLevel(b, def.level());
-        }
+        int rank = b.rank(id) + 1;
+        t.manager().setTreeRank(b, id, rank);
         player.serverLevel().playSound(null, t.pos(), SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        v.message = Component.translatable("message.bunker.upgraded", romanOf(def.level()));
+        v.message = Component.translatable("message.bunker.tree.bought", node.title(), rank, node.maxRank());
         v.messageOk = true;
     }
 
     /** Хватает ли у игрока и в хранилищах бункера на все позиции стоимости. */
-    static boolean canPay(ServerPlayer player, Bunker b, List<BunkerUpgrades.Cost> cost) {
+    static boolean canPay(ServerPlayer player, Bunker b, List<BunkerTree.Cost> cost) {
         if (player.hasInfiniteMaterials()) return true;
-        for (BunkerUpgrades.Cost c : cost) {
+        for (BunkerTree.Cost c : cost) {
             if (BunkerStorage.count(player, player.serverLevel(), b, c::test) < c.count()) return false;
         }
         return true;
     }
 
     /** Списать стоимость из инвентаря и хранилищ бункера целиком; не хватило — всё возвращается. */
-    static boolean pay(ServerPlayer player, Bunker b, List<BunkerUpgrades.Cost> cost) {
+    static boolean pay(ServerPlayer player, Bunker b, List<BunkerTree.Cost> cost) {
         if (player.hasInfiniteMaterials()) return true;
         List<ItemStack> taken = new ArrayList<>();
-        for (BunkerUpgrades.Cost c : cost) {
+        for (BunkerTree.Cost c : cost) {
             if (!BunkerStorage.take(player, player.serverLevel(), b, c::test, c.count(), taken)) {
                 BunkerStorage.giveAll(player, player.serverLevel(), b, taken, player.blockPosition(),
                         BunkerStorage.handlers(player.serverLevel(), b));
@@ -471,58 +460,61 @@ public final class BunkerActions {
         return true;
     }
 
-    // ================================================================ улучшение расширений
-
-    public static List<BunkerUpgrades.Cost> tierCost(Bunker b) {
-        List<? extends Integer> costs = BunkerConfig.EXPANSION_TIER_COST.get();
-        if (b.expansionTier >= costs.size()) return List.of();
-        var item = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse(BunkerConfig.EXPANSION_TIER_ITEM.get()))
-                .orElse(net.minecraft.world.item.Items.NETHERITE_INGOT);
-        return List.of(new BunkerUpgrades.Cost(java.util.Optional.of(item), java.util.Optional.empty(), costs.get(b.expansionTier)));
-    }
-
-    @Nullable
-    private static Component tierBlocker(ServerPlayer player, Bunker b) {
-        if (b.level < 3) return Component.translatable("gui.bunker.tier.need_core3");
-        if (b.expansionTier >= BunkerManager.maxTier()) return Component.translatable("gui.bunker.tier.max");
-        if (!canPay(player, b, tierCost(b))) return Component.translatable("gui.bunker.upgrade.not_enough");
-        return null;
-    }
-
-    private static void expandTier(ServerPlayer player, Target t, View v) {
-        Bunker b = t.bunker();
-        Component blocker = tierBlocker(player, b);
-        if (blocker == null && !pay(player, b, tierCost(b))) blocker = Component.translatable("gui.bunker.upgrade.not_enough");
-        if (blocker != null) {
-            v.message = blocker;
-            v.messageOk = false;
-            return;
+    /** Строки эффектов ранга: «Выработка ядра: 37 FE/t» и эффекты зелий. */
+    private static ListTag effectLines(BunkerTree.Effects e, HolderLookup.Provider reg) {
+        ListTag out = new ListTag();
+        e.numbers().forEach((k, val) -> out.add(net.minecraft.nbt.StringTag.valueOf(json(BunkerTree.describeEffect(k, val), reg))));
+        for (BunkerTree.EffectDef d : e.mobEffects()) {
+            Component c = Component.translatable("bunker.tree.effect.mob_effect",
+                    Component.translatable(d.effect().value().getDescriptionId()), romanOf(d.amplifier() + 1));
+            out.add(net.minecraft.nbt.StringTag.valueOf(json(c, reg)));
         }
-        b.expansionTier++;
-        t.manager().markDirty();
-        player.serverLevel().playSound(null, t.pos(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
-        v.message = Component.translatable("message.bunker.tier.done", b.expansionTier, BunkerManager.maxTier(),
-                BunkerManager.maxHorizontal(b));
-        v.messageOk = true;
+        return out;
     }
 
-    private static void writeTier(CompoundTag d, ServerPlayer player, Bunker b, HolderLookup.Provider reg) {
-        d.putInt("tier", b.expansionTier);
-        d.putInt("tierMax", BunkerManager.maxTier());
-        Component blocker = tierBlocker(player, b);
-        d.putBoolean("canTier", blocker == null);
-        List<BunkerUpgrades.Cost> cost = tierCost(b);
-        Component info;
-        if (cost.isEmpty()) {
-            info = Component.translatable("gui.bunker.tier.max");
-        } else {
-            BunkerUpgrades.Cost c = cost.get(0);
-            int have = player.hasInfiniteMaterials() ? c.count() : BunkerStorage.count(player, player.serverLevel(), b, c::test);
-            info = Component.translatable("gui.bunker.tier.info", c.count(), c.displayStack().getHoverName(), have,
-                    BunkerConfig.EXPANSION_TIER_BUDGET.get(), BunkerConfig.EXPANSION_TIER_HORIZONTAL.get());
-            if (blocker != null) info = Component.empty().append(blocker).append(" · ").append(info);
+    private static void writeTree(CompoundTag d, ServerPlayer player, Bunker b, HolderLookup.Provider reg) {
+        ListTag list = new ListTag();
+        for (BunkerTree.Node n : BunkerTree.nodes()) {
+            int rank = b.rank(n.id());
+            CompoundTag c = new CompoundTag();
+            c.putString("id", n.id());
+            c.putString("title", json(n.title(), reg));
+            c.putString("desc", json(n.description(), reg));
+            c.putString("icon", BuiltInRegistries.ITEM.getKey(n.icon()).toString());
+            c.putInt("x", n.x());
+            c.putInt("y", n.y());
+            c.putInt("rank", rank);
+            c.putInt("max", n.maxRank());
+            c.put("now", effectLines(n.at(rank), reg));
+            ListTag reqIds = new ListTag();
+            java.util.Set<String> reqs = new java.util.LinkedHashSet<>();
+            for (BunkerTree.Level l : n.levels()) reqs.addAll(l.requires().keySet());
+            for (String r : reqs) reqIds.add(net.minecraft.nbt.StringTag.valueOf(r));
+            c.put("requires", reqIds);
+            if (rank < n.maxRank()) {
+                BunkerTree.Level next = n.levels().get(rank);
+                c.put("next", effectLines(next.effects(), reg));
+                ListTag cost = new ListTag();
+                for (BunkerTree.Cost k : next.cost()) {
+                    CompoundTag ct = new CompoundTag();
+                    ct.putString("item", BuiltInRegistries.ITEM.getKey(k.displayStack().getItem()).toString());
+                    ct.putInt("count", k.count());
+                    ct.putInt("have", player.hasInfiniteMaterials() ? k.count() : BunkerStorage.count(player, player.serverLevel(), b, k::test));
+                    cost.add(ct);
+                }
+                c.put("cost", cost);
+                Component blocker = treeBlocker(player, b, n);
+                c.putBoolean("can", blocker == null);
+                if (blocker != null) c.putString("blocker", json(blocker, reg));
+                Component req = BunkerTree.missingRequirement(n, b.tree);
+                c.putBoolean("locked", req != null);
+            }
+            list.add(c);
         }
-        d.putString("tierInfo", json(info, reg));
+        d.put("nodes", list);
+        BunkerTree.Stats st = b.stats();
+        d.putString("summary", json(Component.translatable("gui.bunker.tree.summary", st.generation(), st.generators(),
+                st.coreXZ(), st.coreY(), st.roomXZ(), st.roomY(), st.maxRooms()), reg));
     }
 
     private static String romanOf(int level) {
@@ -546,7 +538,7 @@ public final class BunkerActions {
         d.putBoolean("doorsLocked", b.doorsLocked);
         d.putBoolean("doorBreach", b.doorBreach);
         d.putInt("roomCount", b.rooms.size());
-        d.putInt("roomLimit", BunkerUpgrades.maxRooms(b.level));
+        d.putInt("roomLimit", b.maxRooms());
         if (v.message != null) {
             d.putString("msg", json(v.message, reg));
             d.putBoolean("msgOk", v.messageOk);
@@ -558,7 +550,6 @@ public final class BunkerActions {
             Area area = t.area();
             d.putString("name", json(EnergySystem.roomName(b, area), reg));
             d.putString("rawName", area.name);
-            d.putInt("level", area == b.coreArea ? b.level : area.level);
             switch (v.tab) {
                 case TAB_ROOMS -> writeRooms(d, t, v, reg);
                 case TAB_ENERGY -> d.put("energy", b.energy.toTag());
@@ -568,6 +559,7 @@ public final class BunkerActions {
                     d.put("life", life);
                 }
                 case TAB_SIZE -> writeSize(d, player, t, v, reg);
+                case TAB_TREE -> writeTree(d, player, b, reg);
                 default -> writeOverview(d, player, t, reg);
             }
         }
@@ -600,33 +592,12 @@ public final class BunkerActions {
             d.putString("corePos", b.core.getX() + " " + b.core.getY() + " " + b.core.getZ());
         }
 
-        int level = currentLevel(t);
-        if (level < 3) {
-            BunkerUpgrades.LevelDef def = nextDef(t);
-            d.putInt("nextLevel", def.level());
-            ListTag cost = new ListTag();
-            for (BunkerUpgrades.Cost c : def.cost()) {
-                ItemStack shown = c.displayStack();
-                CompoundTag ct = new CompoundTag();
-                ct.putString("item", BuiltInRegistries.ITEM.getKey(shown.getItem()).toString());
-                ct.putInt("count", c.count());
-                ct.putInt("have", player.hasInfiniteMaterials() ? c.count() : BunkerStorage.count(player, player.serverLevel(), t.bunker(), c::test));
-                cost.add(ct);
-            }
-            d.put("cost", cost);
-            Component blocker = upgradeBlocker(player, t);
-            d.putBoolean("canUpgrade", blocker == null);
-            Component info;
-            if (blocker != null) {
-                info = blocker;
-            } else if (t.room()) {
-                info = Component.translatable("gui.bunker.upgrade.room_result", romanOf(def.level()), def.expansion());
-            } else {
-                info = Component.translatable("gui.bunker.upgrade.core_result", romanOf(def.level()), def.maxRooms(),
-                        def.generation(), def.expansion(), def.maxBatteries());
-            }
-            d.putString("upgradeInfo", json(info, reg));
-        }
+        d.putInt("areasSealed", b.sealedAreas.size());
+        d.putInt("areasTotal", b.areas().size());
+        if (t.room()) d.putBoolean("areaSealed", b.isAreaSealed(area));
+        BunkerTree.Stats st = b.stats();
+        d.putString("summary", json(Component.translatable("gui.bunker.tree.summary", st.generation(), st.generators(),
+                st.coreXZ(), st.coreY(), st.roomXZ(), st.roomY(), st.maxRooms()), reg));
     }
 
     private static void writeRooms(CompoundTag d, Target t, View v, HolderLookup.Provider reg) {
@@ -639,8 +610,8 @@ public final class BunkerActions {
             c.putString("name", json(EnergySystem.roomName(b, a), reg));
             c.putString("raw", a.name);
             c.putString("size", a.sizeText());
-            c.putInt("level", a == b.coreArea ? b.level : a.level);
             c.putInt("fe", EnergySystem.areaCost(a));
+            c.putBoolean("sealed", b.isAreaSealed(a));
             c.putString("status", a == b.coreArea ? "core" : a.manualOff ? "manual_off" : a.unpowered ? "unpowered" : "on");
             c.putBoolean("core", a == b.coreArea);
             list.add(c);
@@ -651,7 +622,6 @@ public final class BunkerActions {
             c.putString("name", json(Component.translatable("gui.bunker.area.pending"), reg));
             c.putString("raw", "");
             c.putString("size", "—");
-            c.putInt("level", m.level().getBlockEntity(p) instanceof BunkerPartBlockEntity be ? be.level() : 1);
             c.putInt("fe", 0);
             c.putString("status", "placing");
             c.putBoolean("core", false);
@@ -679,11 +649,8 @@ public final class BunkerActions {
         d.putIntArray("bounds", area.bounds());
         d.putIntArray("draft", draft.bounds());
         d.putBoolean("changed", v.draft != null);
-        d.putInt("budget", BunkerManager.expansionBudget(b, area));
-        d.putInt("used", draft.expansionUsed());
-        d.putInt("maxH", BunkerManager.maxHorizontal(b));
-        d.putInt("maxV", BunkerManager.maxVertical(b));
-        writeTier(d, player, b, reg);
+        d.putInt("maxH", b.maxXZ(area));
+        d.putInt("maxV", b.maxY(area));
         d.putString("curSize", area.sizeText());
         d.putString("draftSize", draft.sizeText());
         d.putInt("curFe", EnergySystem.areaCost(area));
@@ -715,8 +682,11 @@ public final class BunkerActions {
 
     /** Для команды /bunker info. */
     public static Component describe(Bunker b) {
+        StringBuilder ranks = new StringBuilder();
+        b.tree.forEach((k, r) -> ranks.append(ranks.isEmpty() ? "" : ", ").append(k).append('=').append(r));
         return Component.translatable("command.bunker.info.line", b.ownerName, b.core.getX(), b.core.getY(), b.core.getZ(),
-                Component.translatable("gui.bunker.state." + b.state.name().toLowerCase(java.util.Locale.ROOT)), romanOf(b.level), b.rooms.size(),
-                BunkerUpgrades.maxRooms(b.level), b.shellPresent, b.shellExpected);
+                Component.translatable("gui.bunker.state." + b.state.name().toLowerCase(java.util.Locale.ROOT)),
+                ranks.isEmpty() ? "—" : ranks.toString(), b.rooms.size(),
+                b.maxRooms(), b.shellPresent, b.shellExpected);
     }
 }

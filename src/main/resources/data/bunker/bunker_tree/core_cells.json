@@ -1,0 +1,128 @@
+{
+  "icon": "bunker:bunker_metal",
+  "x": 1,
+  "y": 0,
+  "order": 30,
+  "base": {
+    "core_xz": 5,
+    "core_y": 5
+  },
+  "levels": [
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 16
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 16
+        }
+      ],
+      "effects": {
+        "core_xz": 7,
+        "core_y": 6
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 32
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 32
+        }
+      ],
+      "effects": {
+        "core_xz": 9,
+        "core_y": 6
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 48
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        }
+      ],
+      "requires": {
+        "core_power": 3
+      },
+      "effects": {
+        "core_xz": 11,
+        "core_y": 7
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 64
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        }
+      ],
+      "requires": {
+        "core_power": 4
+      },
+      "effects": {
+        "core_xz": 12,
+        "core_y": 7
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 96
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 12
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        }
+      ],
+      "requires": {
+        "core_power": 5
+      },
+      "effects": {
+        "core_xz": 13,
+        "core_y": 8
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 128
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 16
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 4
+        }
+      ],
+      "requires": {
+        "core_power": 6
+      },
+      "effects": {
+        "core_xz": 14,
+        "core_y": 8
+      }
+    }
+  ]
+}

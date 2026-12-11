@@ -1,0 +1,75 @@
+{
+  "icon": "minecraft:golden_apple",
+  "x": 2,
+  "y": 0,
+  "order": 60,
+  "base": {
+    "dose_decay": 0
+  },
+  "levels": [
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 16
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 16
+        }
+      ],
+      "requires": {
+        "core_power": 1
+      },
+      "effects": {
+        "dose_decay": 0.05
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 6
+        }
+      ],
+      "requires": {
+        "core_power": 3
+      },
+      "effects": {
+        "dose_decay": 0.1
+      }
+    },
+    {
+      "cost": [
+        {
+          "item": "bunker:bunker_metal",
+          "count": 48
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 12
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 1
+        }
+      ],
+      "requires": {
+        "core_power": 5
+      },
+      "effects": {
+        "dose_decay": 0.2,
+        "mob_effects": [
+          {
+            "id": "minecraft:regeneration",
+            "amplifier": 0
+          }
+        ]
+      }
+    }
+  ]
+}

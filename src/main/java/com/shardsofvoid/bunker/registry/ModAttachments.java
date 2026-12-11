@@ -24,6 +24,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Boolean>> CORE_GIVEN = ATTACHMENTS.register("bunker_core_given",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
+    /** Стартовый набор (иммунитет, гермодверь, металл) уже выдан этому игроку. */
+    public static final Supplier<AttachmentType<Boolean>> STARTER_KIT_GIVEN = ATTACHMENTS.register("bunker_starter_kit_given",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+
+    /** Игровое время мира, до которого у игрока иммунитет к радиации (0 — нет). */
+    public static final Supplier<AttachmentType<Long>> RAD_IMMUNE_UNTIL = ATTACHMENTS.register("radiation_immune_until",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
+
     /** UUID бункера игрока строкой; пустая строка — бункера нет. */
     public static final Supplier<AttachmentType<String>> BUNKER_ID = ATTACHMENTS.register("bunker_id",
             () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
@@ -31,6 +39,10 @@ public final class ModAttachments {
     /** Предметы ядра, сохранённые при смерти (bunker.core.keepOnDeath). */
     public static final Supplier<AttachmentType<List<ItemStack>>> KEPT_ITEMS = ATTACHMENTS.register("kept_items",
             () -> AttachmentType.<List<ItemStack>>builder(() -> List.of()).serialize(ItemStack.CODEC.listOf()).build());
+
+    /** Чанк: версия замены воды на загрязнённую (0 — ещё не заменяли). */
+    public static final Supplier<AttachmentType<Integer>> DIRTY_WATER_PASS = ATTACHMENTS.register("dirty_water_pass",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
 
     private ModAttachments() {}
 }

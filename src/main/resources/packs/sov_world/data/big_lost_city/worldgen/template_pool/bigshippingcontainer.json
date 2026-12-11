@@ -1,0 +1,85 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "big_lost_city"
+    }
+  ],
+  "name": "big_lost_city:bigshippingcontainer",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "big_lost_city:big_shipping_containerlt",
+        "projection": "rigid",
+        "processors": {
+          "processors": [
+            {
+              "processor_type": "minecraft:block_ignore",
+              "blocks": [
+                {
+                  "Name": "minecraft:structure_block"
+                }
+              ]
+            },
+            {
+              "processor_type": "minecraft:rule",
+              "rules": [
+                {
+                  "input_predicate": {
+                    "predicate_type": "minecraft:block_match",
+                    "block": "minecraft:spawner"
+                  },
+                  "location_predicate": {
+                    "predicate_type": "minecraft:always_true"
+                  },
+                  "output_state": {
+                    "Name": "minecraft:spawner"
+                  },
+                  "block_entity_modifier": {
+                    "type": "minecraft:append_static",
+                    "data": {
+                      "SpawnData": {
+                        "entity": {
+                          "id": "mutantszombies:crawler"
+                        }
+                      },
+                      "SpawnPotentials": [
+                        {
+                          "weight": 3,
+                          "data": {
+                            "entity": {
+                              "id": "mutantszombies:crawler"
+                            }
+                          }
+                        },
+                        {
+                          "weight": 2,
+                          "data": {
+                            "entity": {
+                              "id": "mutantszombies:split_head_zombie"
+                            }
+                          }
+                        },
+                        {
+                          "weight": 1,
+                          "data": {
+                            "entity": {
+                              "id": "mutantszombies:rotten_mutant"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

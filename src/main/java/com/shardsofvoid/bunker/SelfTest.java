@@ -56,7 +56,19 @@ public final class SelfTest {
         }
         BunkerMod.LOGGER.info("BUNKER_SELFTEST features placed {}/12", placed);
 
-        LootTable table = server.reloadableRegistries().getLootTable(BrokenBunkerFeature.LOOT);
+        // Встроенный датапак мира: включён ли, высота мира, торговец
+        BunkerMod.LOGGER.info("BUNKER_SELFTEST packs={} maxBuild={} traders={}", server.getPackRepository().getSelectedIds(),
+                level.getMaxBuildHeight(), level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DO_TRADER_SPAWNING));
+        tallyLoot(server, level, BrokenBunkerFeature.LOOT, "loot");
+        // Переработка лута сундуков (bunker:chest_rework): ванильные таблицы с едой и слитками
+        tallyLoot(server, level, net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, "rework simple_dungeon");
+        tallyLoot(server, level, net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_PLAINS_HOUSE, "rework village_plains_house");
+        dirtyWater(level);
+    }
+
+    private static void tallyLoot(MinecraftServer server, ServerLevel level,
+                                  net.minecraft.resources.ResourceKey<LootTable> key, String label) {
+        LootTable table = server.reloadableRegistries().getLootTable(key);
         Map<String, Integer> tally = new TreeMap<>();
         int rolls = 400;
         for (int i = 0; i < rolls; i++) {
@@ -66,6 +78,32 @@ public final class SelfTest {
                 tally.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
             }
         }
-        BunkerMod.LOGGER.info("BUNKER_SELFTEST loot over {} chests: {}", rolls, tally);
+        BunkerMod.LOGGER.info("BUNKER_SELFTEST {} over {} chests: {}", label, rolls, tally);
+    }
+
+    /** Загрязнённая вода: в загруженных чанках вокруг спавна не должно остаться ванильной воды. */
+    public static void dirtyWater(ServerLevel level) {
+        BlockPos spawn = level.getSharedSpawnPos();
+        int vanilla = 0, dirty = 0, chunks = 0;
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) {
+            net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk((spawn.getX() >> 4) + cx, (spawn.getZ() >> 4) + cz);
+            chunks++;
+            for (BlockPos p : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), level.getMinBuildHeight(), chunk.getPos().getMinBlockZ(),
+                    chunk.getPos().getMaxBlockX(), 100, chunk.getPos().getMaxBlockZ())) {
+                BlockState st = chunk.getBlockState(p);
+                if (st.is(Blocks.WATER)) {
+                    if (vanilla < 6) BunkerMod.LOGGER.info("BUNKER_SELFTEST vanilla water at {} level={} pass={} below={} above={}",
+                            p.toShortString(), st.getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL),
+                            chunk.getData(com.shardsofvoid.bunker.registry.ModAttachments.DIRTY_WATER_PASS),
+                            chunk.getBlockState(p.below()), chunk.getBlockState(p.above()));
+                    vanilla++;
+                }
+                else if (st.is(com.shardsofvoid.bunker.registry.ModFluids.BLOCK.get())) dirty++;
+            }
+        }
+        net.minecraft.world.level.material.FluidState fs = com.shardsofvoid.bunker.registry.ModFluids.SOURCE.get().defaultFluidState();
+        BunkerMod.LOGGER.info("BUNKER_SELFTEST dirty water: chunks={} vanillaWater={} dirtyWater={} inWaterTag={} canHydrate={}",
+                chunks, vanilla, dirty, fs.is(net.minecraft.tags.FluidTags.WATER),
+                fs.getFluidType().canHydrate(fs, level, BlockPos.ZERO, Blocks.FARMLAND.defaultBlockState(), BlockPos.ZERO));
     }
 }

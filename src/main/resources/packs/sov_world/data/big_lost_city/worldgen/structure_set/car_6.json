@@ -1,0 +1,20 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "big_lost_city"
+    }
+  ],
+  "structures": [
+    {
+      "structure": "big_lost_city:car_6",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 45,
+    "separation": 25,
+    "salt": 778926105
+  }
+}

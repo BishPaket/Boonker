@@ -34,7 +34,10 @@ public final class Bunker {
     public UUID owner;
     public String ownerName;
     public final BlockPos core;
+    /** Уровень для модели блока ядра (I–III): считается по сумме рангов древа, на игру не влияет. */
     public int level = 1;
+    /** Ранги узлов древа улучшений: id узла → ранг. */
+    public final LinkedHashMap<String, Integer> tree = new LinkedHashMap<>();
     public State state = State.NOT_READY;
     public long createdAt;
     /** Область ядра (v3, 1.3). */
@@ -46,8 +49,8 @@ public final class Bunker {
     public final Set<UUID> trusted = new HashSet<>();
     /** v3, 2.3: «Запереть гермодвери». */
     public boolean doorsLocked;
-    /** Улучшения расширений за незерит (доступны на ядре III): каждое даёт бюджет и предел размера по X/Z. */
-    public int expansionTier;
+    /** Старые сохранения: уровень ядра и «Улучшить расширения» — переносятся в древо при первом расчёте. */
+    int legacyLevel;
     /** v3, 8.3: воздух, %. */
     public double air = 100.0;
     /** v3, 4.2 / 10.1: время подключения энергоблоков к сети бункера (позиция → игровое время). */
@@ -71,6 +74,13 @@ public final class Bunker {
     public boolean doorBreach;
     public long lastValidated = Long.MIN_VALUE / 2;
     public List<ActivationConditions.Result> lastConditions = List.of();
+
+    /** Области, которые прошли проверку герметичности (временное; ядро — тоже область). */
+    public final Set<Area> sealedAreas = new HashSet<>();
+
+    // ---- временные данные: древо
+    private BunkerTree.Stats stats;
+    private int statsVersion;
 
     // ---- временные данные: энергия и жизнеобеспечение
     public EnergyReport energy = EnergyReport.EMPTY;
@@ -96,6 +106,93 @@ public final class Bunker {
 
     public boolean isActive() {
         return state == State.ACTIVE && zone != null;
+    }
+
+    // ---------------------------------------------------------------- древо
+
+    public int rank(String node) {
+        return tree.getOrDefault(node, 0);
+    }
+
+    /** Возможности бункера по древу (кэш сбрасывается при смене рангов и перезагрузке датапаков). */
+    public BunkerTree.Stats stats() {
+        if (stats == null || statsVersion != BunkerTree.version()) {
+            if (legacyLevel > 0) migrateLegacy();
+            stats = BunkerTree.compute(tree);
+            statsVersion = BunkerTree.version();
+        }
+        return stats;
+    }
+
+    public void setRank(String node, int rank) {
+        if (rank <= 0) tree.remove(node);
+        else tree.put(node, rank);
+        stats = null;
+        refreshLevel();
+    }
+
+    private void refreshLevel() {
+        int total = 0;
+        for (int r : tree.values()) total += r;
+        level = total >= 18 ? 3 : total >= 6 ? 2 : 1;
+    }
+
+    /** Предел внутреннего размера по X/Z для области. */
+    public int maxXZ(Area a) {
+        return a == coreArea ? stats().coreXZ() : stats().roomXZ();
+    }
+
+    public int maxY(Area a) {
+        return a == coreArea ? stats().coreY() : stats().roomY();
+    }
+
+    public int maxRooms() {
+        return stats().maxRooms();
+    }
+
+    /** Герметична ли область (проверка по комнатам): негерметичная не защищает только себя. */
+    public boolean isAreaSealed(Area a) {
+        return sealedAreas.contains(a);
+    }
+
+    /**
+     * Перенос старого уровня ядра (I–III) и «Улучшить расширения»: ранги подбираются так, чтобы
+     * существующие области и комнаты влезли в новые пределы, плюс производительность и источники по уровню.
+     */
+    private void migrateLegacy() {
+        if (BunkerTree.nodes().isEmpty()) return;
+        int old = legacyLevel;
+        legacyLevel = 0;
+        bump("core_power", old - 1);
+        bump("power_sources", old - 1);
+        bump("life", old - 1);
+        for (int guard = 0; guard < 16; guard++) {
+            BunkerTree.Stats s = BunkerTree.compute(tree);
+            boolean changed = false;
+            if (coreArea.innerX() > s.coreXZ() || coreArea.innerZ() > s.coreXZ() || coreArea.innerY() > s.coreY()) {
+                changed |= bump("core_cells", rank("core_cells") + 1);
+            }
+            for (Area a : rooms.values()) {
+                if (a.innerX() > s.roomXZ() || a.innerZ() > s.roomXZ() || a.innerY() > s.roomY()) {
+                    changed |= bump("room_cells", rank("room_cells") + 1);
+                    break;
+                }
+            }
+            if (rooms.size() > s.maxRooms()) changed |= bump("room_count", rank("room_count") + 1);
+            if (!changed) break;
+        }
+        stats = null;
+        refreshLevel();
+    }
+
+    /** Поднять ранг узла до value (не выше максимума); true — изменился. */
+    private boolean bump(String node, int value) {
+        BunkerTree.Node n = BunkerTree.node(node);
+        if (n == null) return false;
+        int v = Math.min(n.maxRank(), value);
+        if (v <= rank(node)) return false;
+        tree.put(node, v);
+        return true;
     }
 
     /** Все области: ядро первым, затем комнаты по приоритету. */
@@ -134,8 +231,9 @@ public final class Bunker {
     // ---------------------------------------------------------------- NBT
 
     public CompoundTag save() {
+        if (legacyLevel > 0) stats(); // перенос старого уровня до записи в новом формате
         CompoundTag tag = new CompoundTag();
-        tag.putInt("format", 3);
+        tag.putInt("format", 4);
         tag.putUUID("id", id);
         tag.putUUID("owner", owner);
         tag.putString("ownerName", ownerName == null ? "" : ownerName);
@@ -154,7 +252,9 @@ public final class Bunker {
         for (UUID t : trusted) trustList.add(StringTag.valueOf(t.toString()));
         tag.put("trusted", trustList);
         tag.putBoolean("doorsLocked", doorsLocked);
-        tag.putInt("expansionTier", expansionTier);
+        CompoundTag treeTag = new CompoundTag();
+        tree.forEach(treeTag::putInt);
+        tag.put("tree", treeTag);
         tag.putDouble("air", air);
         CompoundTag conn = new CompoundTag();
         connectedAt.long2LongEntrySet().forEach(e -> conn.putLong(Long.toString(e.getLongKey()), e.getLongValue()));
@@ -168,7 +268,7 @@ public final class Bunker {
         Area coreArea = v3 && tag.contains("coreArea") ? Area.load(tag.getCompound("coreArea")) : Area.centered(core, core);
         coreArea.anchor = core;
         Bunker b = new Bunker(tag.getUUID("id"), tag.getUUID("owner"), tag.getString("ownerName"), core, coreArea);
-        b.level = Math.max(1, Math.min(3, tag.getInt("level")));
+        int oldLevel = Math.max(1, Math.min(3, tag.getInt("level")));
         try {
             b.state = State.valueOf(tag.getString("state"));
         } catch (IllegalArgumentException e) {
@@ -193,7 +293,6 @@ public final class Bunker {
                 if (p.length == 3) b.pendingRooms.add(new BlockPos(p[0], p[1], p[2]));
             }
             b.doorsLocked = tag.getBoolean("doorsLocked");
-            b.expansionTier = tag.getInt("expansionTier");
             b.air = tag.contains("air") ? tag.getDouble("air") : 100.0;
             CompoundTag conn = tag.getCompound("connected");
             for (String key : conn.getAllKeys()) {
@@ -215,6 +314,14 @@ public final class Bunker {
                 });
             }
             b.doorsLocked = BunkerConfig.SPEC.isLoaded() && BunkerConfig.DOOR_LOCKED_BY_DEFAULT.get();
+        }
+        if (tag.getInt("format") >= 4) {
+            CompoundTag treeTag = tag.getCompound("tree");
+            for (String k : treeTag.getAllKeys()) b.tree.put(k, treeTag.getInt(k));
+            b.refreshLevel();
+        } else {
+            b.legacyLevel = oldLevel;
+            b.level = oldLevel;
         }
         ListTag trustList = tag.getList("trusted", Tag.TAG_STRING);
         for (int i = 0; i < trustList.size(); i++) {

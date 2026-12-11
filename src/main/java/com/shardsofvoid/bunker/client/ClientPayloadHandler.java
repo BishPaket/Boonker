@@ -26,24 +26,30 @@ public final class ClientPayloadHandler {
         ClientState.hasData = true;
         ClientState.air = p.air();
         ClientState.unpowered = p.unpowered();
+        ClientState.leaking = p.leaking();
         if (p.areaIndex() != ClientState.areaIndex || !p.areaName().equals(ClientState.areaName)) {
             boolean moved = p.areaIndex() != ClientState.areaIndex;
             ClientState.areaIndex = p.areaIndex();
             ClientState.areaName = p.areaName();
             Minecraft mc = Minecraft.getInstance();
             if (moved && p.areaIndex() >= 0 && mc.player != null) {
-                mc.player.displayClientMessage(areaTitle(p.areaIndex(), p.areaName(), p.unpowered()), true);
+                mc.player.displayClientMessage(areaTitle(p.areaIndex(), p.areaName(), p.unpowered(), p.leaking()), true);
             }
         }
     }
 
     /** Имя области: своё или по умолчанию («Центральная», «Комната N»). */
     public static Component areaTitle(int index, String name, boolean unpowered) {
+        return areaTitle(index, name, unpowered, false);
+    }
+
+    public static Component areaTitle(int index, String name, boolean unpowered, boolean leaking) {
         MutableComponent c = name.isEmpty()
                 ? (index == 0 ? Component.translatable("gui.bunker.area.core") : Component.translatable("gui.bunker.area.room", index))
                 : Component.literal(name);
         c = c.withStyle(ChatFormatting.AQUA);
         if (unpowered) c.append(Component.literal(" — ").append(Component.translatable("hud.bunker.unpowered")).withStyle(ChatFormatting.RED));
+        if (leaking) c.append(Component.literal(" — ").append(Component.translatable("hud.bunker.leaking")).withStyle(ChatFormatting.RED));
         return c;
     }
 
