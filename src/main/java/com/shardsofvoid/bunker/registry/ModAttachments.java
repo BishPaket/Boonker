@@ -40,5 +40,9 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<List<ItemStack>>> KEPT_ITEMS = ATTACHMENTS.register("kept_items",
             () -> AttachmentType.<List<ItemStack>>builder(() -> List.of()).serialize(ItemStack.CODEC.listOf()).build());
 
+    /** Чанк: версия замены воды на загрязнённую (0 — ещё не заменяли). */
+    public static final Supplier<AttachmentType<Integer>> DIRTY_WATER_PASS = ATTACHMENTS.register("dirty_water_pass",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
+
     private ModAttachments() {}
 }

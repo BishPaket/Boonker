@@ -126,6 +126,16 @@ public final class BunkerConfig {
     public static final ModConfigSpec.ConfigValue<String> STATION_MATERIAL;
     public static final ModConfigSpec.BooleanValue SUIT_ANVIL_REPAIR;
 
+    // загрязнённая вода
+    public static final ModConfigSpec.BooleanValue DIRTY_CONVERT;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DIRTY_DIMENSIONS;
+    public static final ModConfigSpec.BooleanValue DIRTY_REMOVE_WATER_PLANTS;
+    public static final ModConfigSpec.DoubleValue DIRTY_DRINK_RADIATION;
+    public static final ModConfigSpec.IntValue DIRTY_POISON_SECONDS;
+    public static final ModConfigSpec.IntValue DIRTY_POISON_LEVEL;
+    public static final ModConfigSpec.IntValue DIRTY_CROP_RADIUS;
+    public static final ModConfigSpec.DoubleValue DIRTY_CROP_WITHER_CHANCE;
+
     // v3: life support
     public static final ModConfigSpec.BooleanValue LIFE_SUPPORT_ENABLED;
     public static final ModConfigSpec.BooleanValue FILTER_REQUIRE_OPEN_INTAKE;
@@ -385,6 +395,24 @@ public final class BunkerConfig {
                 .define("requireOpenIntake", true);
         FILTER_AIR_RESOURCE = b.comment("Ресурс фильтра-поглотителя (ед., 1 ед. в минуту на игрока).").defineInRange("airResource", 120, 1, 100000);
         FILTER_WATER_RESOURCE = b.comment("Ресурс водяного картриджа (ед., 1 ед. на 1000 mB).").defineInRange("waterResource", 16, 1, 100000);
+        b.pop();
+
+        b.push("dirtyWater");
+        DIRTY_CONVERT = b.comment("Заменять ванильную воду на загрязнённую при загрузке чанков (каждый чанк один раз).",
+                        "Очищенную воду, разлитую игроками позже, замена не трогает.")
+                .define("convertChunks", true);
+        DIRTY_DIMENSIONS = b.comment("Измерения, где вся природная вода загрязнена (мир Wastelands — это minecraft:overworld).")
+                .defineListAllowEmpty("dimensions", java.util.List.of("minecraft:overworld"), () -> "minecraft:overworld", o -> o instanceof String);
+        DIRTY_REMOVE_WATER_PLANTS = b.comment("Водоросли, ламинарии и пузырьковые столбы при замене тоже становятся загрязнённой водой (растения гибнут).")
+                .define("removeWaterPlants", true);
+        DIRTY_DRINK_RADIATION = b.comment("Бутылка загрязнённой воды: + доля от максимальной дозы радиации (0.3 = +30%).")
+                .defineInRange("drinkRadiation", 0.3, 0.0, 1.0);
+        DIRTY_POISON_SECONDS = b.comment("…и отравление, секунд (0 — без отравления).").defineInRange("poisonSeconds", 15, 0, 3600);
+        DIRTY_POISON_LEVEL = b.comment("Уровень отравления (1 = Отравление I).").defineInRange("poisonLevel", 1, 1, 10);
+        DIRTY_CROP_RADIUS = b.comment("Растения не растут, если загрязнённая вода ближе этого числа блоков по горизонтали (±1 по высоте).")
+                .defineInRange("cropRadius", 4, 0, 16);
+        DIRTY_CROP_WITHER_CHANCE = b.comment("Шанс, что при попытке роста растение у грязной воды подсохнет (стадия −1).")
+                .defineInRange("cropWitherChance", 0.25, 0.0, 1.0);
         b.pop();
 
         SPEC = b.build();

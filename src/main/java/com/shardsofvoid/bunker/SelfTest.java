@@ -67,5 +67,26 @@ public final class SelfTest {
             }
         }
         BunkerMod.LOGGER.info("BUNKER_SELFTEST loot over {} chests: {}", rolls, tally);
+        dirtyWater(level);
+    }
+
+    /** Загрязнённая вода: в загруженных чанках вокруг спавна не должно остаться ванильной воды. */
+    public static void dirtyWater(ServerLevel level) {
+        BlockPos spawn = level.getSharedSpawnPos();
+        int vanilla = 0, dirty = 0, chunks = 0;
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) {
+            net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk((spawn.getX() >> 4) + cx, (spawn.getZ() >> 4) + cz);
+            chunks++;
+            for (BlockPos p : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), level.getMinBuildHeight(), chunk.getPos().getMinBlockZ(),
+                    chunk.getPos().getMaxBlockX(), 100, chunk.getPos().getMaxBlockZ())) {
+                BlockState st = chunk.getBlockState(p);
+                if (st.is(Blocks.WATER)) vanilla++;
+                else if (st.is(com.shardsofvoid.bunker.registry.ModFluids.BLOCK.get())) dirty++;
+            }
+        }
+        net.minecraft.world.level.material.FluidState fs = com.shardsofvoid.bunker.registry.ModFluids.SOURCE.get().defaultFluidState();
+        BunkerMod.LOGGER.info("BUNKER_SELFTEST dirty water: chunks={} vanillaWater={} dirtyWater={} inWaterTag={} canHydrate={}",
+                chunks, vanilla, dirty, fs.is(net.minecraft.tags.FluidTags.WATER),
+                fs.getFluidType().canHydrate(fs, level, BlockPos.ZERO, Blocks.FARMLAND.defaultBlockState(), BlockPos.ZERO));
     }
 }
