@@ -20,7 +20,9 @@ import com.shardsofvoid.bunker.item.EnergyCellItem;
 import com.shardsofvoid.bunker.registry.ModComponents;
 import com.shardsofvoid.bunker.registry.ModMachines;
 import com.shardsofvoid.bunker.registry.ModItems;
+import com.shardsofvoid.bunker.registry.ModFluids;
 import com.shardsofvoid.bunker.registry.ModMisc;
+import com.shardsofvoid.bunker.water.DirtyWater;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,6 +90,11 @@ public final class BunkerMod {
         ModBlocks.BLOCKS.register(modBus);
         ModBlocks.BLOCK_ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
+        // загрязнённая вода Wastelands
+        ModFluids.TYPES.register(modBus);
+        ModFluids.FLUIDS.register(modBus);
+        ModFluids.BLOCKS.register(modBus);
+        ModFluids.ITEMS.register(modBus);
         ModItems.ARMOR_MATERIALS.register(modBus);
         ModItems.TABS.register(modBus);
         ModMisc.SOUNDS.register(modBus);
@@ -133,6 +140,11 @@ public final class BunkerMod {
         game.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, SelfTest::onServerStarted);
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> BunkerActions.forget(e.getEntity().getUUID()));
         game.addListener(AnvilUpdateEvent.class, BunkerEvents::onAnvilUpdate);
+
+        // загрязнённая вода
+        game.addListener(ChunkEvent.Load.class, DirtyWater::onChunkLoad);
+        game.addListener(PlayerInteractEvent.RightClickItem.class, DirtyWater::onRightClickItem);
+        game.addListener(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.class, DirtyWater::onCropGrow);
 
         game.addListener(RegisterCommandsEvent.class, e -> {
             RadiationCommands.register(e.getDispatcher());

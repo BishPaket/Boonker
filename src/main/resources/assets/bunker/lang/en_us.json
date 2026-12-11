@@ -381,5 +381,11 @@
   "command.bunker.tree.unknown": "Unknown tree node %s",
   "gui.bunker.size.at_limit": "Limit on this axis: %s",
   "hud.bunker.source.immune": "immunity",
-  "message.bunker.starter_kit": "Starter kit: %s bunker metal and blast door (%s), enough for a standard core shell. Radiation immunity for %s min."
+  "message.bunker.starter_kit": "Starter kit: %s bunker metal and blast door (%s), enough for a standard core shell. Radiation immunity for %s min.",
+  "block.bunker.dirty_water": "Contaminated Water",
+  "fluid_type.bunker.dirty_water": "Contaminated Water",
+  "item.bunker.dirty_water_bucket": "Contaminated Water Bucket",
+  "item.bunker.dirty_water_bottle": "Contaminated Water Bottle",
+  "item.bunker.dirty_water_bottle.tooltip": "Radiation and poison. Do not drink!",
+  "item.bunker.dirty_water_bottle.tooltip2": "Can be purified at a water purifier"
 }

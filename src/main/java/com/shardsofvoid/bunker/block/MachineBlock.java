@@ -148,8 +148,8 @@ public class MachineBlock extends BaseEntityBlock {
         if (kind != MachineKind.WATER_PURIFIER || !(level.getBlockEntity(pos) instanceof WaterPurifierBlockEntity purifier)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        // v3 8.4: вёдра и бутылки воды — в бак сырой воды; пустая бутылка — «Бутылка чистой воды» (250 mB)
-        if (stack.is(Items.WATER_BUCKET)) {
+        // v3 8.4: вёдра и бутылки воды (в т.ч. загрязнённой) — в бак сырой воды; пустая бутылка — «Бутылка чистой воды» (250 mB)
+        if (stack.is(Items.WATER_BUCKET) || stack.is(com.shardsofvoid.bunker.registry.ModFluids.BUCKET.get())) {
             if (level.isClientSide) return ItemInteractionResult.SUCCESS;
             if (purifier.addRaw(1000) < 1000) return ItemInteractionResult.FAIL;
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
@@ -157,7 +157,8 @@ public class MachineBlock extends BaseEntityBlock {
             return ItemInteractionResult.SUCCESS;
         }
         PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
-        if (stack.is(Items.POTION) && potion != null && potion.is(Potions.WATER)) {
+        if ((stack.is(Items.POTION) && potion != null && potion.is(Potions.WATER))
+                || stack.is(com.shardsofvoid.bunker.registry.ModFluids.BOTTLE.get())) {
             if (level.isClientSide) return ItemInteractionResult.SUCCESS;
             if (purifier.addRaw(250) < 250) return ItemInteractionResult.FAIL;
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));

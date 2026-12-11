@@ -381,5 +381,11 @@
   "command.bunker.tree.unknown": "Нет узла древа %s",
   "gui.bunker.size.at_limit": "Предел по этой оси: %s",
   "hud.bunker.source.immune": "иммунитет",
-  "message.bunker.starter_kit": "Стартовый набор: %s бункерного металла и гермодверь (%s) — хватит на оболочку стандартного ядра. Иммунитет к радиации на %s мин."
+  "message.bunker.starter_kit": "Стартовый набор: %s бункерного металла и гермодверь (%s) — хватит на оболочку стандартного ядра. Иммунитет к радиации на %s мин.",
+  "block.bunker.dirty_water": "Загрязнённая вода",
+  "fluid_type.bunker.dirty_water": "Загрязнённая вода",
+  "item.bunker.dirty_water_bucket": "Ведро загрязнённой воды",
+  "item.bunker.dirty_water_bottle": "Бутылка загрязнённой воды",
+  "item.bunker.dirty_water_bottle.tooltip": "Радиация и отравление. Не пить!",
+  "item.bunker.dirty_water_bottle.tooltip2": "Очищается на станции водоочистки"
 }

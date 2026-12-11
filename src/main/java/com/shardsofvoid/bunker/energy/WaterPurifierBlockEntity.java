@@ -2,6 +2,7 @@ package com.shardsofvoid.bunker.energy;
 
 import com.shardsofvoid.bunker.config.BunkerConfig;
 import com.shardsofvoid.bunker.item.FilterItem;
+import com.shardsofvoid.bunker.registry.ModFluids;
 import com.shardsofvoid.bunker.registry.ModMachines;
 
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * v3 8.4: станция водоочистки. Бак сырой воды 8 000 mB (вёдра, бутылки, трубы через fluid capability),
  * очистка 1 000 mB за 30 с при 3 FE/t, картридж теряет 1 ед. на 1 000 mB. Бак чистой воды 16 000 mB:
  * из него набирают бутылки и вёдра, а трубы забирают воду (жажда — отдельным модом).
+ * Сырая вода — загрязнённая вода мира (bunker:dirty_water) или обычная; на выходе всегда обычная вода.
  */
 public class WaterPurifierBlockEntity extends BunkerMachineBlockEntity {
     public static final int RAW_CAPACITY = 8_000;
@@ -93,6 +95,11 @@ public class WaterPurifierBlockEntity extends BunkerMachineBlockEntity {
         return FilterItem.remaining(s) / (double) Math.max(1, f.resource());
     }
 
+    /** Что принимается в бак сырой воды: загрязнённая или обычная вода. */
+    public static boolean isRawWater(FluidStack stack) {
+        return stack.is(Fluids.WATER) || ModFluids.isDirty(stack.getFluid());
+    }
+
     /** Fluid capability: только приём воды в бак сырой воды. */
     public IFluidHandler fluidHandler() {
         return fluid;
@@ -107,7 +114,8 @@ public class WaterPurifierBlockEntity extends BunkerMachineBlockEntity {
         @Override
         public FluidStack getFluidInTank(int tank) {
             int amount = tank == 0 ? raw : clean;
-            return amount > 0 ? new FluidStack(Fluids.WATER, amount) : FluidStack.EMPTY;
+            if (amount <= 0) return FluidStack.EMPTY;
+            return new FluidStack(tank == 0 ? ModFluids.SOURCE.get() : Fluids.WATER, amount);
         }
 
         @Override
@@ -117,12 +125,12 @@ public class WaterPurifierBlockEntity extends BunkerMachineBlockEntity {
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && stack.is(Fluids.WATER);
+            return tank == 0 && isRawWater(stack);
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !resource.is(Fluids.WATER)) return 0;
+            if (resource.isEmpty() || !isRawWater(resource)) return 0;
             int got = Math.max(0, Math.min(resource.getAmount(), RAW_CAPACITY - raw));
             if (action.execute() && got > 0) {
                 raw += got;

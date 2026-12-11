@@ -109,6 +109,8 @@ public final class ModItems {
                 }
                 out.accept(RADSUIT_UPGRADE_TEMPLATE.get());
                 ModMachines.creativeItems(out);
+                out.accept(ModFluids.BUCKET.get());
+                out.accept(ModFluids.BOTTLE.get());
             })
             .build());
 
