@@ -1,0 +1,408 @@
+{
+  "type": "minecraft:chest",
+  "random_sequence": "bunker:inject/chest_rework",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:soft_item",
+          "name": "wastelands:scrap_metal",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 32
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:tacz",
+          "kind": "ammo",
+          "min": 1,
+          "max": 10
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:soft_item",
+          "name": "bunker:bunker_metal",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 5
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:soft_item",
+          "name": "firstaid:bandage",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "firstaid:plaster",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "firstaid:painkillers",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "firstaid:morphine",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "firstaid:morphine_injector",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "firstaid:adrenaline_injector",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:ai2",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:carfak",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:surv12",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:goldenstar",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:cms",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:ibuprofen",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:vaseline",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:amoxycillin",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:blood_pack",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "wastelands:rad_away",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:copper_ingot",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 6
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.25
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.15
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.07
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:lapis_lazuli",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.03
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.02
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_ingot"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.01
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:tacz",
+          "kind": "gun",
+          "weight": 10,
+          "weights": {
+            "pistol": 70,
+            "smg": 15,
+            "shotgun": 5,
+            "rifle": 5,
+            "mg": 1.5,
+            "dmr": 1.5,
+            "sniper": 1.5,
+            "rpg": 0.5
+          }
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:m67",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:rgn",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:smoke_grenade",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:flash_grenade",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:molotov",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:c4",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:dagger",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:baseball_bat",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:karambit",
+          "weight": 1
+        },
+        {
+          "type": "bunker:soft_item",
+          "name": "lrtactical:flash_shield",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.001
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "bunker:tacz",
+          "kind": "launcher_ammo",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.001
+        }
+      ]
+    }
+  ]
+}

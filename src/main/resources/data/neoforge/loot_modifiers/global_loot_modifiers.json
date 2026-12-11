@@ -1,6 +1,7 @@
 {
   "replace": false,
   "entries": [
+    "bunker:chest_rework",
     "bunker:energy_cell_ancient_city_0",
     "bunker:energy_cell_ancient_city_1",
     "bunker:energy_cell_dungeon",
