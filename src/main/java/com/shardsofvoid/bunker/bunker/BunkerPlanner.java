@@ -397,6 +397,8 @@ public final class BunkerPlanner {
                     }
                     BlockState s = level.getBlockState(p);
                     if (doorKeys.contains(key)) continue;
+                    // при перестройке якорь (ядро или блок комнаты) уже стоит — не трогаем его, где бы он ни оказался
+                    if (old != null && p.equals(d.anchor)) continue;
                     if (d.isInterior(x, y, z)) {
                         if (s.isAir() || (old != null && old.isInterior(x, y, z))) continue;
                         error = breakError(level, p, s, false);
