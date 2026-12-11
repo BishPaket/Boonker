@@ -125,7 +125,7 @@ public final class BunkerTree extends SimpleJsonResourceReloadListener {
         d.put("core_y", 5.0);
         d.put("room_xz", 5.0);
         d.put("room_y", 5.0);
-        d.put("max_rooms", 2.0);
+        d.put("max_rooms", 0.0);
         d.put("dose_decay", 0.0);
         DEFAULTS = Map.copyOf(d);
     }

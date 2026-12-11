@@ -347,7 +347,7 @@
   "bunker.tree.room_cells": "Room expansion cells",
   "bunker.tree.room_cells.desc": "Inner size limit of each room: up to 14 on X/Z and 8 high.",
   "bunker.tree.room_count": "Room count",
-  "bunker.tree.room_count.desc": "How many rooms can be linked to the core.",
+  "bunker.tree.room_count.desc": "How many rooms can be linked to the core: none at start, up to 4.",
   "bunker.tree.life": "Body cleansing",
   "bunker.tree.life.desc": "Removes accumulated dose from players in protected bunker areas.",
   "bunker.tree.effect.generation": "Core output: %s FE/t",
@@ -372,5 +372,7 @@
   "hud.bunker.leaking": "Breached",
   "command.bunker.tree": "%s: \"%s\" rank %s of %s",
   "command.bunker.tree.unknown": "Unknown tree node %s",
-  "gui.bunker.size.at_limit": "Limit on this axis: %s"
+  "gui.bunker.size.at_limit": "Limit on this axis: %s",
+  "hud.bunker.source.immune": "immunity",
+  "message.bunker.starter_kit": "Starter kit: %s bunker metal and blast door (%s), enough for a standard core shell. Radiation immunity for %s min."
 }

@@ -4,24 +4,9 @@
   "y": 2,
   "order": 50,
   "base": {
-    "max_rooms": 2
+    "max_rooms": 0
   },
   "levels": [
-    {
-      "cost": [
-        {
-          "item": "bunker:bunker_metal",
-          "count": 8
-        },
-        {
-          "item": "minecraft:iron_ingot",
-          "count": 8
-        }
-      ],
-      "effects": {
-        "max_rooms": 4
-      }
-    },
     {
       "cost": [
         {
@@ -29,12 +14,12 @@
           "count": 16
         },
         {
-          "item": "minecraft:gold_ingot",
-          "count": 8
+          "item": "minecraft:iron_ingot",
+          "count": 16
         }
       ],
       "effects": {
-        "max_rooms": 6
+        "max_rooms": 1
       }
     },
     {
@@ -44,15 +29,15 @@
           "count": 24
         },
         {
-          "item": "minecraft:diamond",
-          "count": 4
+          "item": "minecraft:gold_ingot",
+          "count": 8
         }
       ],
       "requires": {
-        "room_cells": 2
+        "core_power": 1
       },
       "effects": {
-        "max_rooms": 8
+        "max_rooms": 2
       }
     },
     {
@@ -63,14 +48,15 @@
         },
         {
           "item": "minecraft:diamond",
-          "count": 8
+          "count": 4
         }
       ],
       "requires": {
-        "room_cells": 3
+        "core_power": 2,
+        "room_cells": 1
       },
       "effects": {
-        "max_rooms": 11
+        "max_rooms": 3
       }
     },
     {
@@ -81,7 +67,7 @@
         },
         {
           "item": "minecraft:diamond",
-          "count": 12
+          "count": 8
         },
         {
           "item": "minecraft:netherite_ingot",
@@ -89,10 +75,11 @@
         }
       ],
       "requires": {
-        "room_cells": 4
+        "core_power": 3,
+        "room_cells": 2
       },
       "effects": {
-        "max_rooms": 14
+        "max_rooms": 4
       }
     }
   ]

@@ -347,7 +347,7 @@
   "bunker.tree.room_cells": "Ячейки расширения комнат",
   "bunker.tree.room_cells.desc": "Предел внутреннего размера каждой комнаты: до 14 по X/Z и 8 по высоте.",
   "bunker.tree.room_count": "Количество комнат",
-  "bunker.tree.room_count.desc": "Сколько комнат можно подключить к ядру.",
+  "bunker.tree.room_count.desc": "Сколько комнат можно подключить к ядру: на старте ни одной, максимум 4.",
   "bunker.tree.life": "Очистка организма",
   "bunker.tree.life.desc": "Снимает накопленную дозу у игроков в защищённых областях бункера.",
   "bunker.tree.effect.generation": "Выработка ядра: %s FE/t",
@@ -372,5 +372,7 @@
   "hud.bunker.leaking": "Разгерметизировано",
   "command.bunker.tree": "%s: «%s» ранг %s из %s",
   "command.bunker.tree.unknown": "Нет узла древа %s",
-  "gui.bunker.size.at_limit": "Предел по этой оси: %s"
+  "gui.bunker.size.at_limit": "Предел по этой оси: %s",
+  "hud.bunker.source.immune": "иммунитет",
+  "message.bunker.starter_kit": "Стартовый набор: %s бункерного металла и гермодверь (%s) — хватит на оболочку стандартного ядра. Иммунитет к радиации на %s мин."
 }

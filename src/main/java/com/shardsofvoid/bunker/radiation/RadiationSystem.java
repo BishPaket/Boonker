@@ -156,6 +156,10 @@ public final class RadiationSystem {
             // админская безопасная зона: радиации нет
             return new Exposure(0, env, RadiationSource.SAFE_ZONE, zone);
         }
+        if (player.getData(com.shardsofvoid.bunker.registry.ModAttachments.RAD_IMMUNE_UNTIL) > level.getGameTime()) {
+            // стартовый иммунитет новичка: доза не набирается, костюм не изнашивается
+            return new Exposure(0, env, RadiationSource.IMMUNE, zone);
+        }
         if (zone != null && zone.protectedHere()) {
             // bunkerMult = 0: защита бункера и костюма не суммируются
             return new Exposure(0, env, RadiationSource.BUNKER, zone);
