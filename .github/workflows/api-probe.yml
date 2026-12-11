@@ -7,6 +7,10 @@ on:
       classes:
         description: 'Классы через пробел'
         required: true
+      flags:
+        description: 'Доп. флаги javap (например -c)'
+        required: false
+        default: ''
 
 jobs:
   probe:
@@ -23,8 +27,9 @@ jobs:
       - name: javap
         env:
           CLASSES: ${{ github.event.inputs.classes }}
+          FLAGS: ${{ github.event.inputs.flags }}
         run: |
           JAR=$(find build -name '*.jar' -path '*moddev*' | grep -v sources | head -1)
           echo "JAR=$JAR"; find build -name '*.jar' -path '*moddev*'
           CP="$JAR:$(find ~/.gradle/caches -name 'neoforge-*-universal.jar' | head -1)"
-          for c in $CLASSES; do javap -cp "$CP" -p "$c" || true; done
+          for c in $CLASSES; do javap -cp "$CP" -p $FLAGS "$c" || true; done
