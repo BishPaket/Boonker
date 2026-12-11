@@ -108,6 +108,12 @@ public final class BunkerConfig {
     public static final ModConfigSpec.IntValue RECYCLER_SECONDS;
     public static final ModConfigSpec.IntValue RECYCLER_FAIL_MIN;
     public static final ModConfigSpec.IntValue RECYCLER_FAIL_MAX;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> RECYCLER_AMMO_INPUTS;
+    public static final ModConfigSpec.IntValue RECYCLER_AMMO_BATCH;
+    public static final ModConfigSpec.IntValue RECYCLER_AMMO_TICKS;
+    public static final ModConfigSpec.DoubleValue RECYCLER_AMMO_GUNPOWDER_CHANCE;
+    public static final ModConfigSpec.IntValue RECYCLER_AMMO_NUGGETS;
+    public static final ModConfigSpec.BooleanValue SAFE_ZONE_PROTECT;
     public static final ModConfigSpec.IntValue ENERGY_STATION_PER_PART;
 
     // v3: generators and storage
@@ -388,6 +394,19 @@ public final class BunkerConfig {
         RECYCLER_SECONDS = b.comment("Секунд на один металлолом.").defineInRange("seconds", 10, 1, 3600);
         RECYCLER_FAIL_MIN = b.comment("Неудача: железных самородков от…").defineInRange("failNuggetsMin", 1, 0, 64);
         RECYCLER_FAIL_MAX = b.comment("…до.").defineInRange("failNuggetsMax", 5, 0, 64);
+        RECYCLER_AMMO_INPUTS = b.comment("Патроны, которые станция разбирает (предметы TACZ; любой калибр).")
+                .defineListAllowEmpty("ammoInputs", List.of("tacz:ammo"), () -> "tacz:ammo", o -> o instanceof String);
+        RECYCLER_AMMO_BATCH = b.comment("Сколько патронов разбирается за один цикл.").defineInRange("ammoBatch", 16, 1, 64);
+        RECYCLER_AMMO_TICKS = b.comment("Тиков на один патрон (20 = 1 секунда).").defineInRange("ammoTicks", 10, 1, 72000);
+        RECYCLER_AMMO_GUNPOWDER_CHANCE = b.comment("Шанс получить порох с одного патрона.")
+                .defineInRange("ammoGunpowderChance", 0.10, 0.0, 1.0);
+        RECYCLER_AMMO_NUGGETS = b.comment("Железных самородков с одного патрона (всегда).").defineInRange("ammoNuggets", 1, 0, 64);
+        b.pop();
+
+        b.push("safeZoneProtection");
+        SAFE_ZONE_PROTECT = b.comment("В безопасных зонах ломать и ставить блоки могут только операторы (уровень прав 2+).",
+                        "Также запрещены вёдра, обтёсывание/вспашка инструментами, вытаптывание грядок и разрушение взрывами.")
+                .define("enabled", true);
         b.pop();
 
         b.push("filter");

@@ -89,6 +89,14 @@ public class RadSuitUpgradeRecipe implements SmithingRecipe {
         return addition;
     }
 
+    public Ingredient template() {
+        return template;
+    }
+
+    public Ingredient base() {
+        return base;
+    }
+
     @Override
     public boolean matches(SmithingRecipeInput input, Level level) {
         ItemStack baseStack = input.base();
