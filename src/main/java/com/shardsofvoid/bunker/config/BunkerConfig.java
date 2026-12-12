@@ -51,12 +51,15 @@ public final class BunkerConfig {
     // bunker
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BUNKER_DIMENSIONS;
     public static final ModConfigSpec.IntValue BUNKER_CORE_MAX_Y;
+    public static final ModConfigSpec.IntValue BUNKER_CORE_MIN_Y;
     public static final ModConfigSpec.BooleanValue BUNKER_CORE_REQUIRE_UNDERGROUND;
     public static final ModConfigSpec.BooleanValue BUNKER_CORE_KEEP_ON_DEATH;
     public static final ModConfigSpec.BooleanValue STARTER_KIT_ENABLED;
     public static final ModConfigSpec.IntValue STARTER_KIT_IMMUNITY_SECONDS;
     public static final ModConfigSpec.IntValue STARTER_KIT_METAL;
     public static final ModConfigSpec.IntValue STARTER_KIT_DOORS;
+    public static final ModConfigSpec.IntValue STARTER_KIT_ANTIRADS;
+    public static final ModConfigSpec.ConfigValue<String> STARTER_KIT_ANTIRAD_ITEM;
     public static final ModConfigSpec.IntValue BUNKER_MAX_PER_PLAYER;
     public static final ModConfigSpec.IntValue BUNKER_VALIDATION_INTERVAL;
     public static final ModConfigSpec.IntValue BUNKER_VALIDATIONS_PER_TICK;
@@ -151,6 +154,21 @@ public final class BunkerConfig {
     public static final ModConfigSpec.DoubleValue AIR_DRAIN_PER_PLAYER_MIN;
     public static final ModConfigSpec.IntValue WATER_PURIFY_SECONDS;
     public static final ModConfigSpec.ConfigValue<String> WATER_BOTTLE_ITEM;
+    public static final ModConfigSpec.DoubleValue AIR_DRAIN_PER_FURNACE_MIN;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> AIR_FURNACE_BLOCKS;
+
+    // баланс 2026-12-12: станции модов, электроплита, вода
+    public static final ModConfigSpec.IntValue FURNACE_GENERATOR_MAX;
+    public static final ModConfigSpec.IntValue ENERGY_STOVE;
+    public static final ModConfigSpec.BooleanValue STATIONS_ENABLED;
+    public static final ModConfigSpec.IntValue STATIONS_ENERGY;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STATIONS_INCLUDE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STATIONS_EXCLUDE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STATIONS_KEYWORDS;
+    public static final ModConfigSpec.BooleanValue STATIONS_SAFE_ZONES;
+    public static final ModConfigSpec.BooleanValue STATIONS_REQUIRE_IMPLANT;
+    public static final ModConfigSpec.BooleanValue WATER_NO_INFINITE;
+    public static final ModConfigSpec.IntValue WATER_BOTTLE_USES;
 
     public enum Adjacency { SHARED_WALL, DOUBLE_WALL }
 
@@ -243,8 +261,9 @@ public final class BunkerConfig {
         SAFE_ZONE_MAX_RADIUS = b.comment("Блок безопасной зоны: наибольший полуразмер по оси.")
                 .defineInRange("safeZoneMaxRadius", 512, 1, 30000000);
         b.push("core");
-        BUNKER_CORE_MAX_Y = b.comment("Ядро активируется только на этой высоте и ниже.")
-                .defineInRange("maxY", 30, -64, 320);
+        BUNKER_CORE_MIN_Y = b.comment("Ядро можно поставить и активировать только на высоте от minHeight до maxHeight (Y блока ядра).")
+                .defineInRange("minHeight", 35, -64, 320);
+        BUNKER_CORE_MAX_Y = b.defineInRange("maxHeight", 40, -64, 320);
         BUNKER_CORE_REQUIRE_UNDERGROUND = b.comment("Над ядром не должно быть открытого неба.")
                 .define("requireUnderground", true);
         BUNKER_CORE_KEEP_ON_DEATH = b.comment("Предмет ядра остаётся у игрока после смерти.")
@@ -259,6 +278,9 @@ public final class BunkerConfig {
                         "(98 блоков оболочки минус ядро и гермодверь в стене = 95).")
                 .defineInRange("metal", -1, -1, 10000);
         STARTER_KIT_DOORS = b.comment("Гермодверей в наборе.").defineInRange("doors", 1, 0, 64);
+        STARTER_KIT_ANTIRADS = b.comment("Антирадов при первом входе (выдаются один раз, отдельно от остального набора).")
+                .defineInRange("antirads", 3, 0, 64);
+        STARTER_KIT_ANTIRAD_ITEM = b.comment("Предмет антирада.").define("antiradItem", "wastelands:rad_away");
         b.pop();
         b.push("validation");
         BUNKER_VALIDATION_INTERVAL = b.comment("Страховочная перепроверка, тиков.")
@@ -343,6 +365,8 @@ public final class BunkerConfig {
         b.push("furnace");
         GEN_FURNACE_RATE = b.comment("Твердотопливный генератор, FE/t, пока горит.").defineInRange("rate", 8, 0, 100000);
         GEN_FURNACE_INDOOR_PENALTY = b.comment("Горящий в зоне бункера генератор ускоряет износ фильтра ФВУ.").define("indoorPenalty", true);
+        FURNACE_GENERATOR_MAX = b.comment("Твердотопливных генераторов на бункер — не больше этого числа при любых улучшениях.")
+                .defineInRange("maxPerBunker", 2, 0, 64);
         b.pop();
         b.push("solar");
         GEN_SOLAR_PEAK = b.comment("Солнечная панель в полдень, FE/t.").defineInRange("peak", 20, 0, 100000);
@@ -380,6 +404,42 @@ public final class BunkerConfig {
         WATER_BOTTLE_ITEM = b.comment("Что получает игрок, набирая пустой бутылкой чистую воду (250 mB).",
                         "По умолчанию «Очищенная вода» Wastelands; minecraft:potion — обычная бутылка воды.")
                 .define("bottleItem", "wastelands:purified_water");
+        AIR_DRAIN_PER_FURNACE_MIN = b.comment("Каждая горящая обычная печь в зоне бункера: −% воздуха в минуту (и износ фильтра ФВУ как от игрока).")
+                .defineInRange("airDrainPerFurnaceMinute", 1.5, 0.0, 100.0);
+        AIR_FURNACE_BLOCKS = b.comment("Какие блоки считаются «обычными печами» (горят, если у блока lit=true). #тег тоже можно.")
+                .defineListAllowEmpty("furnaceBlocks", List.of("minecraft:furnace", "minecraft:smoker", "minecraft:blast_furnace",
+                        "minecraft:campfire", "minecraft:soul_campfire", "farmersdelight:stove"), () -> "minecraft:furnace", o -> o instanceof String);
+        b.pop();
+
+        b.push("electricStove");
+        ENERGY_STOVE = b.comment("Электрическая плита: FE/t, пока включена (бункер активен и есть питание).")
+                .defineInRange("energy", 6, 0, 100000);
+        b.pop();
+
+        b.push("craftingStations");
+        STATIONS_ENABLED = b.comment("Крафтовые станции модов (TACZ и аддоны, прочие моды) работают только от энергии бункера.",
+                        "Станция = блок, который открывает окно и подходит под include или keywords, и не попал в exclude.")
+                .define("enabled", true);
+        STATIONS_ENERGY = b.comment("Потребление одной станции в зоне бункера, FE/t.").defineInRange("energyPerStation", 5, 0, 100000);
+        STATIONS_INCLUDE = b.comment("Всегда станции: namespace (tacz), префикс namespace (tacz*), id блока (mod:block) или #тег блоков.")
+                .defineListAllowEmpty("include", List.of("tacz*"), () -> "tacz*", o -> o instanceof String);
+        STATIONS_EXCLUDE = b.comment("Никогда не станции (тот же формат). Ванилла, Create и его аддоны, Simple Radio, Farmer's Delight (у него электроплита).")
+                .defineListAllowEmpty("exclude", List.of("minecraft", "create*", "createaddition", "simpleradio", "simple_radio",
+                        "simplevoiceradio", "bunker", "farmersdelight", "jei", "wastelands"), () -> "minecraft", o -> o instanceof String);
+        STATIONS_KEYWORDS = b.comment("Блок другого мода считается станцией, если в его id есть одно из этих слов и он открывает окно.")
+                .defineListAllowEmpty("keywords", List.of("table", "bench", "station", "workshop", "crafter", "crafting", "assembler",
+                        "smith", "forge", "anvil", "press", "fabricator", "lathe"), () -> "table", o -> o instanceof String);
+        STATIONS_SAFE_ZONES = b.comment("В безопасных зонах станции работают без энергии и без импланта.").define("worksInSafeZones", true);
+        STATIONS_REQUIRE_IMPLANT = b.comment("Пользоваться станцией можно, только если имплант игрока открывает её категорию (вкладка «Имплант»).")
+                .define("requireImplant", true);
+        b.pop();
+
+        b.push("water");
+        WATER_NO_INFINITE = b.comment("Обычная вода не создаёт бесконечных источников (геймрул waterSourceConversion = false при старте).",
+                        "Загрязнённая вода по-прежнему создаёт источники.")
+                .define("noInfiniteSources", true);
+        WATER_BOTTLE_USES = b.comment("Сколько раз можно набрать бутылку из одного источника обычной воды, после чего он исчезает (0 — без ограничения).")
+                .defineInRange("bottleUsesPerSource", 4, 0, 1000);
         b.pop();
 
         b.push("recycler");

@@ -37,8 +37,9 @@ public class BunkerScreen extends Screen {
     private static final int H = 236;
     private static final int ROW = 11;
     private static final int[] CORE_TABS = {0, 1, 2, 3, 4, 5};
+    private static final int[] CORE_TABS_IMPLANT = {0, 1, 2, 3, 4, 5, 6};
     private static final int[] ROOM_TABS = {0, 4};
-    private static final String[] TAB_KEYS = {"overview", "rooms", "energy", "life", "size", "tree"};
+    private static final String[] TAB_KEYS = {"overview", "rooms", "energy", "life", "size", "tree", "implant"};
     private static final String[] DIR_KEYS = {"down", "up", "north", "south", "west", "east"};
 
     private BlockPos pos;
@@ -140,11 +141,15 @@ public class BunkerScreen extends Screen {
         hovers.clear();
 
         if (!placing()) {
-            int[] tabs = room ? ROOM_TABS : CORE_TABS;
+            int[] tabs = room ? ROOM_TABS : data.getBoolean("implantTab") ? CORE_TABS_IMPLANT : CORE_TABS;
             int tx = left + 4;
+            // отступ внутри вкладки: 12, а если вкладки не помещаются до кнопки закрытия — меньше
+            int textW = 0;
+            for (int t : tabs) textW += font.width(Component.translatable("gui.bunker.tab." + TAB_KEYS[t]));
+            int pad = Math.max(2, Math.min(12, (W - 28 - textW) / tabs.length - 2));
             for (int t : tabs) {
                 Component label = Component.translatable("gui.bunker.tab." + TAB_KEYS[t]);
-                int w = font.width(label) + 12;
+                int w = font.width(label) + pad;
                 Button b = Button.builder(label, btn -> {
                     CompoundTag a = new CompoundTag();
                     a.putInt("tab", t);
@@ -164,7 +169,7 @@ public class BunkerScreen extends Screen {
             switch (tab) {
                 case 1 -> initRooms();
                 case 4 -> initSize();
-                case 5 -> initTree();
+                case 5, 6 -> initTree();
                 case 2, 3 -> {}
                 default -> initOverview();
             }
@@ -446,7 +451,7 @@ public class BunkerScreen extends Screen {
         Button buy = Button.builder(Component.translatable(maxed ? "gui.bunker.upgrade.max" : "gui.bunker.button.upgrade"), b -> {
             CompoundTag a = new CompoundTag();
             a.putString("node", n.getString("id"));
-            send("tree", a);
+            send(tab == 6 ? "implant" : "tree", a);
         }).bounds(left + W - 106, bottomRow(), 100, 20).build();
         buy.active = !maxed && n.getBoolean("can");
         if (n.contains("blocker")) buy.setTooltip(Tooltip.create(parse(n.getString("blocker"))));
@@ -455,7 +460,7 @@ public class BunkerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (tab == 5 && !placing() && button == 0) {
+        if ((tab == 5 || tab == 6) && !placing() && button == 0) {
             ListTag list = treeNodes();
             for (int i = 0; i < list.size(); i++) {
                 CompoundTag n = list.getCompound(i);
@@ -686,7 +691,7 @@ public class BunkerScreen extends Screen {
                 case 2 -> renderEnergy(g, x, y);
                 case 3 -> renderLife(g, x, y);
                 case 4 -> renderSize(g, x, y);
-                case 5 -> renderTree(g, mouseX, mouseY);
+                case 5, 6 -> renderTree(g, mouseX, mouseY);
                 default -> renderOverview(g, x, y, mouseX, mouseY);
             }
         }

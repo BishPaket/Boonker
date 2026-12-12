@@ -10,7 +10,8 @@ public enum MachineKind {
     SUIT_STATION(false),
     AIR_FILTER_UNIT(false),
     WATER_PURIFIER(false),
-    METAL_RECYCLER(false);
+    METAL_RECYCLER(false),
+    ELECTRIC_STOVE(false);
 
     public final boolean generator;
 

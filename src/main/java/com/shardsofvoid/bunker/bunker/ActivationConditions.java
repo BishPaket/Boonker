@@ -22,10 +22,11 @@ public final class ActivationConditions {
         boolean dimOk = BunkerConfig.BUNKER_DIMENSIONS.get().contains(dim);
         out.add(new Result(Component.translatable("gui.bunker.cond.dimension"), Component.literal(dim), dimOk));
 
+        int minY = BunkerConfig.BUNKER_CORE_MIN_Y.get();
         int maxY = BunkerConfig.BUNKER_CORE_MAX_Y.get();
         int y = bunker.core.getY();
         out.add(new Result(Component.translatable("gui.bunker.cond.height"),
-                Component.translatable("gui.bunker.cond.height.value", y, maxY), y <= maxY));
+                Component.translatable("gui.bunker.cond.height.value", y, minY, maxY), heightOk(y)));
 
         if (BunkerConfig.BUNKER_CORE_REQUIRE_UNDERGROUND.get()) {
             // v3 1.2: проверяется над крышей области ядра, а не над самим ядром (оно может стоять в стене).
@@ -47,6 +48,11 @@ public final class ActivationConditions {
         out.add(new Result(Component.translatable("gui.bunker.cond.limit"),
                 Component.translatable("gui.bunker.cond.limit.value", rank, max), rank <= max));
         return out;
+    }
+
+    /** Высота ядра в разрешённом диапазоне (bunker.core.minHeight…maxHeight). */
+    public static boolean heightOk(int y) {
+        return y >= BunkerConfig.BUNKER_CORE_MIN_Y.get() && y <= BunkerConfig.BUNKER_CORE_MAX_Y.get();
     }
 
     public static boolean allOk(List<Result> results) {

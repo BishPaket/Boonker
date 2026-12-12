@@ -8,6 +8,7 @@
     "bunker:water_purifier",
     "bunker:metal_recycler",
     "bunker:bunker_planner",
-    "bunker:broken_bunker_metal"
+    "bunker:broken_bunker_metal",
+    "bunker:electric_stove"
   ]
 }

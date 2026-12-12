@@ -1,0 +1,19 @@
+{
+  "tab": "implant",
+  "icon": "minecraft:crossbow",
+  "x": 0,
+  "y": 0,
+  "order": 110,
+  "stations": ["tacz*"],
+  "base": {},
+  "levels": [
+    {
+      "cost": [
+        {"item": "bunker:bunker_metal", "count": 32},
+        {"item": "minecraft:iron_ingot", "count": 24},
+        {"item": "minecraft:redstone", "count": 16}
+      ],
+      "requires": {"core_power": 2}
+    }
+  ]
+}

@@ -88,7 +88,11 @@ public final class BunkerTree extends SimpleJsonResourceReloadListener {
 
     public record Level(List<Cost> cost, Map<String, Integer> requires, Effects effects) {}
 
-    public record Node(String id, Item icon, int x, int y, int order, Effects base, List<Level> levels) {
+    /**
+     * Узел. tab — вкладка: "bunker" (древо бункера, ранги у бункера) или "implant" (имплант, ранги у игрока).
+     * stations — для импланта: какие крафтовые станции открывает узел (namespace, префикс*, mod:block, #тег, *).
+     */
+    public record Node(String id, Item icon, int x, int y, int order, Effects base, List<Level> levels, String tab, List<String> stations) {
         public int maxRank() {
             return levels.size();
         }
@@ -117,7 +121,7 @@ public final class BunkerTree extends SimpleJsonResourceReloadListener {
 
     static {
         Map<String, Double> d = new LinkedHashMap<>();
-        d.put("generation", 22.0);
+        d.put("generation", 13.0);
         d.put("generators", 1.0);
         d.put("batteries", 1.0);
         d.put("inlets", 1.0);
@@ -144,7 +148,16 @@ public final class BunkerTree extends SimpleJsonResourceReloadListener {
 
     /** Узлы в порядке order, затем id. */
     public static List<Node> nodes() {
-        List<Node> list = new ArrayList<>(nodes.values());
+        return nodes(TAB_BUNKER);
+    }
+
+    public static final String TAB_BUNKER = "bunker";
+    public static final String TAB_IMPLANT = "implant";
+
+    /** Узлы вкладки в порядке order, затем id. */
+    public static List<Node> nodes(String tab) {
+        List<Node> list = new ArrayList<>();
+        for (Node n : nodes.values()) if (n.tab().equals(tab)) list.add(n);
         list.sort(Comparator.comparingInt(Node::order).thenComparing(Node::id));
         return list;
     }
@@ -160,6 +173,7 @@ public final class BunkerTree extends SimpleJsonResourceReloadListener {
         Map<String, Double> values = new LinkedHashMap<>();
         List<EffectDef> mob = new ArrayList<>();
         for (Node n : nodes.values()) {
+            if (!n.tab().equals(TAB_BUNKER)) continue;
             Effects e = n.at(ranks.getOrDefault(n.id(), 0));
             for (Map.Entry<String, Double> v : e.numbers().entrySet()) values.merge(v.getKey(), v.getValue(), Math::max);
             mob.addAll(e.mobEffects());
@@ -244,8 +258,11 @@ public final class BunkerTree extends SimpleJsonResourceReloadListener {
             levels.add(new Level(List.copyOf(cost), java.util.Collections.unmodifiableMap(requires),
                     parseEffects(GsonHelper.getAsJsonObject(lo, "effects", new JsonObject()))));
         }
+        List<String> stations = new ArrayList<>();
+        for (JsonElement el : GsonHelper.getAsJsonArray(o, "stations", new JsonArray())) stations.add(el.getAsString());
         return new Node(id, icon, GsonHelper.getAsInt(o, "x", 0), GsonHelper.getAsInt(o, "y", 0),
-                GsonHelper.getAsInt(o, "order", 100), base, List.copyOf(levels));
+                GsonHelper.getAsInt(o, "order", 100), base, List.copyOf(levels), GsonHelper.getAsString(o, "tab", TAB_BUNKER),
+                List.copyOf(stations));
     }
 
     private static Cost parseCost(JsonObject co) {

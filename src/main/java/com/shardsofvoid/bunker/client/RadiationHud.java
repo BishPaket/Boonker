@@ -68,6 +68,14 @@ public final class RadiationHud {
             textX = x + 22;
         }
 
+        if (!RadiationSystem.hasGeiger(mc.player)) {
+            // без счётчика Гейгера: ни дозы, ни стадии — только самочувствие
+            g.drawString(font, Component.translatable("hud.bunker.wellbeing"), textX, y + 3, 0xFFDDDDDD, true);
+            g.drawString(font, font.plainSubstrByWidth(Component.translatable("hud.bunker.wellbeing." + stage).getString(), x + WIDTH - 3 - textX),
+                    textX, y + 13, color, true);
+            return;
+        }
+
         Component title = Component.literal("☢ ").append(Component.translatable("hud.bunker.stage", RadiationSystem.roman(stage)));
         g.drawString(font, title, textX, y + 3, color, true);
 

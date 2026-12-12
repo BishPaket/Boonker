@@ -139,6 +139,17 @@ public final class BunkerMod {
         game.addListener(LevelEvent.Unload.class, BunkerEvents::onLevelUnload);
         game.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, SelfTest::onServerStarted);
         game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> BunkerActions.forget(e.getEntity().getUUID()));
+        // крафтовые станции модов: энергия бункера и имплант
+        game.addListener(net.neoforged.bus.api.EventPriority.LOW, PlayerInteractEvent.RightClickBlock.class,
+                com.shardsofvoid.bunker.station.CraftingStations::onRightClickBlock);
+        game.addListener(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open.class,
+                com.shardsofvoid.bunker.station.CraftingStations::onContainerOpen);
+        game.addListener(PlayerEvent.PlayerLoggedOutEvent.class,
+                e -> com.shardsofvoid.bunker.station.CraftingStations.onLogout(e.getEntity().getUUID()));
+        // вода: без бесконечных источников, бутылки из источника — ограниченно
+        game.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, com.shardsofvoid.bunker.water.CleanWater::onServerStarted);
+        game.addListener(net.neoforged.bus.api.EventPriority.LOW, PlayerInteractEvent.RightClickItem.class,
+                com.shardsofvoid.bunker.water.CleanWater::onRightClickItem);
         game.addListener(AnvilUpdateEvent.class, BunkerEvents::onAnvilUpdate);
         // безопасные зоны: ломать и ставить блоки — только операторы
         com.shardsofvoid.bunker.safezone.SafeZoneProtection.register(game);

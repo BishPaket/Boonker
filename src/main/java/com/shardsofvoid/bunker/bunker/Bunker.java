@@ -87,6 +87,11 @@ public final class Bunker {
     public boolean stationShed;
     public boolean purifierShed;
     public boolean recyclerShed;
+    /** Крафтовые станции модов отключены из-за нехватки энергии. */
+    public boolean stationsShed;
+    /** Последний обход зоны: станции и горящие печи (CraftingStations.scan). */
+    public com.shardsofvoid.bunker.station.CraftingStations.Scan applianceScan;
+    public long applianceScanAt;
     public long lastRestore;
     public int playersInZone;
     public double airWearAccumulator;
