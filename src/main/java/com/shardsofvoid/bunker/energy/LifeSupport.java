@@ -19,7 +19,8 @@ public final class LifeSupport {
     private LifeSupport() {}
 
     public static void tick(BunkerManager m, Bunker b, int interval, EnergyReport report,
-                            @Nullable AirFilterUnitBlockEntity fvu, @Nullable WaterPurifierBlockEntity purifier, boolean furnaceIndoor) {
+                            @Nullable AirFilterUnitBlockEntity fvu, @Nullable WaterPurifierBlockEntity purifier, boolean furnaceIndoor,
+                            int litFurnaces) {
         boolean enabled = BunkerConfig.LIFE_SUPPORT_ENABLED.get();
         report.lifeSupport = enabled;
         report.air = b.air;
@@ -68,6 +69,7 @@ public final class LifeSupport {
             if (fvuWorking) {
                 double wear = players;
                 if (furnaceIndoor && BunkerConfig.GEN_FURNACE_INDOOR_PENALTY.get()) wear += 1;
+                wear += litFurnaces; // обычные печи в зоне жгут воздух — фильтр изнашивается быстрее
                 fvu.wear(wear * minutes);
             }
             report.filterUnitStatus = fvu.status().key();
@@ -84,6 +86,8 @@ public final class LifeSupport {
         double before = b.air;
         if (fvuWorking) b.air = Math.min(100.0, b.air + BunkerConfig.AIR_RESTORE_PER_MIN.get() * minutes);
         else b.air = Math.max(0.0, b.air - BunkerConfig.AIR_DRAIN_PER_PLAYER_MIN.get() * players * minutes);
+        // горящие обычные печи (печь, коптильня, плавильня, костёр, плита Farmer's Delight) съедают чистый воздух всегда, и с ФВУ тоже
+        if (litFurnaces > 0) b.air = Math.max(0.0, b.air - BunkerConfig.AIR_DRAIN_PER_FURNACE_MIN.get() * litFurnaces * minutes);
         if (before != b.air) m.markDirty();
         report.air = b.air;
         if (b.air < 50 && !b.warnedAir) {

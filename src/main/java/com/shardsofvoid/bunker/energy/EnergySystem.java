@@ -166,7 +166,8 @@ public final class EnergySystem {
         // лимиты источников и хранилищ — по древу улучшений (узел «Источники энергии»)
         com.shardsofvoid.bunker.bunker.BunkerTree.Stats stats = b.stats();
         int perType = stats.generators();
-        List<BunkerMachineBlockEntity> furnaces = limit(byKind, MachineKind.FURNACE_GENERATOR, perType);
+        List<BunkerMachineBlockEntity> furnaces = limit(byKind, MachineKind.FURNACE_GENERATOR,
+                Math.min(perType, BunkerConfig.FURNACE_GENERATOR_MAX.get()));
         List<BunkerMachineBlockEntity> solars = limit(byKind, MachineKind.SOLAR_PANEL, perType);
         List<BunkerMachineBlockEntity> batteries = limit(byKind, MachineKind.BATTERY, stats.batteries());
         List<BunkerMachineBlockEntity> racks = limit(byKind, MachineKind.CELL_RACK, 1);
@@ -175,6 +176,7 @@ public final class EnergySystem {
         List<BunkerMachineBlockEntity> fvus = limit(byKind, MachineKind.AIR_FILTER_UNIT, 1);
         List<BunkerMachineBlockEntity> purifiers = limit(byKind, MachineKind.WATER_PURIFIER, 1);
         List<BunkerMachineBlockEntity> recyclers = limit(byKind, MachineKind.METAL_RECYCLER, 1);
+        List<BunkerMachineBlockEntity> stoves = byKind.getOrDefault(MachineKind.ELECTRIC_STOVE, List.of());
 
         EnergyReport report = new EnergyReport();
         report.cableTooBig = m.cableTooBig.contains(b.id);
@@ -209,7 +211,7 @@ public final class EnergySystem {
             List<BunkerMachineBlockEntity> all = byKind.get(k);
             if (all == null) continue;
             for (BunkerMachineBlockEntity be : all) {
-                if (excess(be, furnaces, solars, batteries, racks, inlets, stations, fvus, purifiers, recyclers)) {
+                if (excess(be, furnaces, solars, batteries, racks, inlets, stations, fvus, purifiers, recyclers, stoves)) {
                     be.setStatus(MachineStatus.EXCESS);
                     be.setLastRate(0);
                     if (k.generator) report.sources.add(new EnergyReport.Source(k.key(), be.getBlockPos(), 0, "excess", 0));
@@ -268,6 +270,24 @@ public final class EnergySystem {
             if (recyclerWants && !b.recyclerShed) consumption += recyclerCost;
         }
 
+        // Электроплиты: потребляют, пока бункер активен и плита в работающей области. Отключаются вместе с крафтовыми станциями.
+        int stoveCost = BunkerConfig.ENERGY_STOVE.get();
+        List<BunkerMachineBlockEntity> stovesOn = new ArrayList<>();
+        for (BunkerMachineBlockEntity be : stoves) {
+            MachineStatus st = installationBlocker(m, b, be, active);
+            if (st == null) {
+                stovesOn.add(be);
+                st = b.stationsShed ? MachineStatus.SHED : MachineStatus.WORKING;
+            }
+            be.setStatus(st);
+        }
+        // Крафтовые станции модов (TACZ и др.): energyPerStation FE/t каждая.
+        com.shardsofvoid.bunker.station.CraftingStations.Scan scan = com.shardsofvoid.bunker.station.CraftingStations.scan(m, b);
+        int appliancesCost = scan.stations() * BunkerConfig.STATIONS_ENERGY.get() + stovesOn.size() * stoveCost;
+        boolean appliancesWant = active && appliancesCost > 0;
+        if (!appliancesWant) b.stationsShed = false;
+        if (appliancesWant && !b.stationsShed) consumption += appliancesCost;
+
         SuitStationBlockEntity station = stations.isEmpty() ? null : (SuitStationBlockEntity) stations.get(0);
         int stationCost = 0;
         if (station != null) {
@@ -293,6 +313,13 @@ public final class EnergySystem {
             if (need > 0 && active) {
                 // 5. Отключение нагрузки (3.5): очистка металла → станция → водоочистка → комнаты от низшего приоритета.
                 int deficit = (int) Math.ceil(need / (double) interval);
+                if (deficit > 0 && appliancesWant && !b.stationsShed) {
+                    b.stationsShed = true;
+                    consumption -= appliancesCost;
+                    deficit -= appliancesCost;
+                    for (BunkerMachineBlockEntity be : stovesOn) be.setStatus(MachineStatus.SHED);
+                    m.notifyOwner(b, Component.translatable("message.bunker.shed.stations").withStyle(ChatFormatting.GOLD), false);
+                }
                 if (deficit > 0 && recycler != null && recyclerWants && !b.recyclerShed) {
                     b.recyclerShed = true;
                     recycler.setStatus(MachineStatus.SHED);
@@ -346,6 +373,9 @@ public final class EnergySystem {
                 b.stationShed = false;
             } else if (!restored && b.recyclerShed && surplus >= recyclerCost) {
                 b.recyclerShed = false;
+            } else if (!restored && b.stationsShed && surplus >= appliancesCost) {
+                b.stationsShed = false;
+                for (BunkerMachineBlockEntity be : stovesOn) be.setStatus(MachineStatus.WORKING);
             }
         }
 
@@ -372,6 +402,14 @@ public final class EnergySystem {
                 station.getBlockPos(), "", station.lastRate(), station.status().key()));
         if (purifier != null) report.consumers.add(new EnergyReport.Consumer(false, MachineKind.WATER_PURIFIER.key(), 0,
                 purifier.getBlockPos(), "", purifier.lastRate(), purifier.status().key()));
+        if (scan.stations() > 0) report.consumers.add(new EnergyReport.Consumer(false, "crafting_stations", 0, b.core,
+                "", !active || b.stationsShed ? 0 : scan.stations() * BunkerConfig.STATIONS_ENERGY.get(),
+                !active ? "inactive" : b.stationsShed ? "shed" : "working"));
+        for (BunkerMachineBlockEntity be : stoves) {
+            int rate = be.status() == MachineStatus.WORKING ? stoveCost : 0;
+            be.setLastRate(rate);
+            report.consumers.add(new EnergyReport.Consumer(false, MachineKind.ELECTRIC_STOVE.key(), 0, be.getBlockPos(), "", rate, be.status().key()));
+        }
         if (fvu != null) report.consumers.add(new EnergyReport.Consumer(false, MachineKind.AIR_FILTER_UNIT.key(), 0,
                 fvu.getBlockPos(), "", fvuCost, active ? "working" : "inactive"));
 
@@ -397,7 +435,7 @@ public final class EnergySystem {
         report.capacity = capacity;
 
         // 8. Жизнеобеспечение (раздел 8).
-        LifeSupport.tick(m, b, interval, report, fvu, purifier, furnaceIndoor);
+        LifeSupport.tick(m, b, interval, report, fvu, purifier, furnaceIndoor, scan.litFurnaces());
         b.energy = report;
     }
 

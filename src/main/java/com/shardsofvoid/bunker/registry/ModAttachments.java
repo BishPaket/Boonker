@@ -44,5 +44,19 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> DIRTY_WATER_PASS = ATTACHMENTS.register("dirty_water_pass",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
 
+    /** Имплант игрока: id узла вкладки «Имплант» → ранг. Сохраняется после смерти. */
+    public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> IMPLANT = ATTACHMENTS.register("implant",
+            () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> java.util.Map.of())
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath().build());
+
+    /** Антирады из стартового набора уже выданы (отдельно от набора: его старые игроки уже получили). */
+    public static final Supplier<AttachmentType<Boolean>> STARTER_ANTIRADS_GIVEN = ATTACHMENTS.register("bunker_starter_antirads_given",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+
+    /** Чанк: сколько раз из источника обычной воды набирали бутылку (позиция блока → раз). */
+    public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> WATER_BOTTLE_USES = ATTACHMENTS.register("water_bottle_uses",
+            () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> java.util.Map.of())
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).build());
+
     private ModAttachments() {}
 }

@@ -50,6 +50,9 @@ public final class BunkerActions {
     public static final int TAB_LIFE = 3;
     public static final int TAB_SIZE = 4;
     public static final int TAB_TREE = 5;
+    /** Вкладка «Имплант»: появляется с 3 уровня ядра (ранг «Производительности ядра» ≥ IMPLANT_CORE_RANK). */
+    public static final int TAB_IMPLANT = 6;
+    public static final int IMPLANT_CORE_RANK = 2;
 
     private static final double MAX_DISTANCE_SQR = 8.0 * 8.0;
     private static final int RATE_LIMIT = 10;
@@ -226,7 +229,8 @@ public final class BunkerActions {
             case "tab" -> {
                 int tab = args.getInt("tab");
                 if (t.room() && tab != TAB_OVERVIEW && tab != TAB_SIZE) tab = TAB_OVERVIEW;
-                v.tab = Math.max(0, Math.min(TAB_TREE, tab));
+                if (tab == TAB_IMPLANT && b.rank("core_power") < IMPLANT_CORE_RANK) tab = TAB_TREE;
+                v.tab = Math.max(0, Math.min(TAB_IMPLANT, tab));
                 v.confirmRoom = null;
                 if (v.tab == TAB_SIZE && v.draft != null) m.sendPreview(player, b, List.of(draftArea(area, v.draft)));
             }
@@ -237,6 +241,9 @@ public final class BunkerActions {
             }
             case "tree" -> {
                 if (!t.room()) buyNode(player, t, v, args.getString("node"));
+            }
+            case "implant" -> {
+                if (!t.room()) buyImplant(player, t, v, args.getString("node"));
             }
             case "lock" -> {
                 if (!t.room()) {
@@ -406,7 +413,7 @@ public final class BunkerActions {
     /** null — следующий ранг узла можно купить, иначе причина. */
     @Nullable
     static Component treeBlocker(ServerPlayer player, Bunker b, @Nullable BunkerTree.Node node) {
-        if (node == null) return Component.translatable("gui.bunker.tree.unknown");
+        if (node == null || !node.tab().equals(BunkerTree.TAB_BUNKER)) return Component.translatable("gui.bunker.tree.unknown");
         int rank = b.rank(node.id());
         if (rank >= node.maxRank()) return Component.translatable("gui.bunker.upgrade.max");
         Component req = BunkerTree.missingRequirement(node, b.tree);
@@ -435,6 +442,98 @@ public final class BunkerActions {
         player.serverLevel().playSound(null, t.pos(), SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         v.message = Component.translatable("message.bunker.tree.bought", node.title(), rank, node.maxRank());
         v.messageOk = true;
+    }
+
+    // ================================================================ имплант
+
+    /** Ранги для проверки требований узла импланта: древо бункера + имплант игрока. */
+    private static java.util.Map<String, Integer> implantRanks(ServerPlayer player, Bunker b) {
+        java.util.Map<String, Integer> ranks = new java.util.HashMap<>(b.tree);
+        ranks.putAll(player.getData(com.shardsofvoid.bunker.registry.ModAttachments.IMPLANT));
+        return ranks;
+    }
+
+    @Nullable
+    static Component implantBlocker(ServerPlayer player, Bunker b, @Nullable BunkerTree.Node node) {
+        if (node == null || !node.tab().equals(BunkerTree.TAB_IMPLANT)) return Component.translatable("gui.bunker.tree.unknown");
+        if (b.rank("core_power") < IMPLANT_CORE_RANK) return Component.translatable("gui.bunker.implant.need_core", IMPLANT_CORE_RANK + 1);
+        int rank = com.shardsofvoid.bunker.station.CraftingStations.implantRank(player, node.id());
+        if (rank >= node.maxRank()) return Component.translatable("gui.bunker.upgrade.max");
+        Component req = BunkerTree.missingRequirement(node, implantRanks(player, b));
+        if (req != null) return req;
+        if (BunkerConfig.UPGRADE_REQUIRES_ACTIVE.get() && b.state != State.ACTIVE) {
+            return Component.translatable("gui.bunker.upgrade.need_active");
+        }
+        if (!canPay(player, b, node.levels().get(rank).cost())) return Component.translatable("gui.bunker.upgrade.not_enough");
+        return null;
+    }
+
+    private static void buyImplant(ServerPlayer player, Target t, View v, String id) {
+        Bunker b = t.bunker();
+        BunkerTree.Node node = BunkerTree.node(id);
+        Component blocker = implantBlocker(player, b, node);
+        int rank = node == null ? 0 : com.shardsofvoid.bunker.station.CraftingStations.implantRank(player, id);
+        if (blocker == null && !pay(player, b, node.levels().get(rank).cost())) {
+            blocker = Component.translatable("gui.bunker.upgrade.not_enough");
+        }
+        if (blocker != null) {
+            v.message = blocker;
+            v.messageOk = false;
+            return;
+        }
+        com.shardsofvoid.bunker.station.CraftingStations.setImplantRank(player, id, rank + 1);
+        player.serverLevel().playSound(null, t.pos(), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0F, 1.2F);
+        v.message = Component.translatable("message.bunker.implant.bought", node.title(), rank + 1, node.maxRank());
+        v.messageOk = true;
+    }
+
+    private static void writeImplant(CompoundTag d, ServerPlayer player, Bunker b, HolderLookup.Provider reg) {
+        ListTag list = new ListTag();
+        java.util.Map<String, Integer> ranks = implantRanks(player, b);
+        for (BunkerTree.Node n : BunkerTree.nodes(BunkerTree.TAB_IMPLANT)) {
+            int rank = com.shardsofvoid.bunker.station.CraftingStations.implantRank(player, n.id());
+            CompoundTag c = new CompoundTag();
+            c.putString("id", n.id());
+            c.putString("title", json(n.title(), reg));
+            c.putString("desc", json(n.description(), reg));
+            c.putString("icon", BuiltInRegistries.ITEM.getKey(n.icon()).toString());
+            c.putInt("x", n.x());
+            c.putInt("y", n.y());
+            c.putInt("rank", rank);
+            c.putInt("max", n.maxRank());
+            ListTag now = new ListTag();
+            if (rank > 0) now.add(net.minecraft.nbt.StringTag.valueOf(json(Component.translatable("gui.bunker.implant.unlocked"), reg)));
+            c.put("now", now);
+            ListTag reqIds = new ListTag();
+            java.util.Set<String> reqs = new java.util.LinkedHashSet<>();
+            for (BunkerTree.Level l : n.levels()) reqs.addAll(l.requires().keySet());
+            for (String r : reqs) {
+                BunkerTree.Node rn = BunkerTree.node(r);
+                if (rn != null && rn.tab().equals(BunkerTree.TAB_IMPLANT)) reqIds.add(net.minecraft.nbt.StringTag.valueOf(r));
+            }
+            c.put("requires", reqIds);
+            if (rank < n.maxRank()) {
+                BunkerTree.Level next = n.levels().get(rank);
+                ListTag nextLines = effectLines(next.effects(), reg);
+                nextLines.add(net.minecraft.nbt.StringTag.valueOf(json(Component.translatable("bunker.tree." + n.id() + ".unlocks"), reg)));
+                c.put("next", nextLines);
+                ListTag cost = new ListTag();
+                for (BunkerTree.Cost k : next.cost()) {
+                    CompoundTag ct = new CompoundTag();
+                    ct.putString("item", BuiltInRegistries.ITEM.getKey(k.displayStack().getItem()).toString());
+                    ct.putInt("count", k.count());
+                    ct.putInt("have", player.hasInfiniteMaterials() ? k.count() : BunkerStorage.count(player, player.serverLevel(), b, k::test));
+                    cost.add(ct);
+                }
+                c.put("cost", cost);
+                Component blocker = implantBlocker(player, b, n);
+                c.putBoolean("can", blocker == null);
+                if (blocker != null) c.putString("blocker", json(blocker, reg));
+                c.putBoolean("locked", BunkerTree.missingRequirement(n, ranks) != null);
+            }
+            list.add(c);
+        }
+        d.put("nodes", list);
     }
 
     /** Хватает ли у игрока и в хранилищах бункера на все позиции стоимости. */
@@ -539,6 +638,7 @@ public final class BunkerActions {
         d.putBoolean("doorBreach", b.doorBreach);
         d.putInt("roomCount", b.rooms.size());
         d.putInt("roomLimit", b.maxRooms());
+        d.putBoolean("implantTab", b.rank("core_power") >= IMPLANT_CORE_RANK);
         if (v.message != null) {
             d.putString("msg", json(v.message, reg));
             d.putBoolean("msgOk", v.messageOk);
@@ -560,6 +660,7 @@ public final class BunkerActions {
                 }
                 case TAB_SIZE -> writeSize(d, player, t, v, reg);
                 case TAB_TREE -> writeTree(d, player, b, reg);
+                case TAB_IMPLANT -> writeImplant(d, player, b, reg);
                 default -> writeOverview(d, player, t, reg);
             }
         }

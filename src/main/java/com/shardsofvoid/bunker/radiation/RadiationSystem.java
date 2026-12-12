@@ -212,7 +212,12 @@ public final class RadiationSystem {
 
         int stage = RadiationMath.stageOf(dose, max);
         if (st.lastStage >= 0 && stage != st.lastStage) {
-            Component msg = stage > st.lastStage
+            // без счётчика Гейгера стадий не видно — только самочувствие
+            Component msg = !hasGeiger(player)
+                    ? Component.translatable(stage > st.lastStage ? "message.bunker.wellbeing.worse" : "message.bunker.wellbeing.better",
+                            Component.translatable("hud.bunker.wellbeing." + stage))
+                            .withStyle(stage > st.lastStage ? stageColor(stage) : ChatFormatting.GREEN)
+                    : stage > st.lastStage
                     ? Component.translatable("message.bunker.radiation.stage_up", roman(stage)).withStyle(stageColor(stage))
                     : Component.translatable(stage == 0 ? "message.bunker.radiation.stage_clear" : "message.bunker.radiation.stage_down", roman(stage))
                     .withStyle(ChatFormatting.GREEN);
@@ -400,5 +405,25 @@ public final class RadiationSystem {
             case 4 -> ChatFormatting.DARK_RED;
             default -> ChatFormatting.GREEN;
         };
+    }
+
+    private static String geigerId;
+    private static net.minecraft.world.item.Item geigerItem = net.minecraft.world.item.Items.AIR;
+
+    /**
+     * Есть ли у игрока счётчик Гейгера (radiation.geigerItem). Без него шкала дозы и стадии не показываются —
+     * только самочувствие; щелчков тоже нет. Пустой id в конфиге — счётчик не нужен.
+     */
+    public static boolean hasGeiger(net.minecraft.world.entity.player.Player player) {
+        String id = BunkerConfig.SPEC.isLoaded() ? BunkerConfig.RADIATION_GEIGER_ITEM.get() : "wastelands:geiger_counter";
+        if (id == null || id.isBlank()) return true;
+        if (!id.equals(geigerId)) {
+            net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.tryParse(id.trim());
+            geigerItem = rl == null ? net.minecraft.world.item.Items.AIR : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
+            geigerId = id;
+        }
+        if (geigerItem == net.minecraft.world.item.Items.AIR) return false;
+        net.minecraft.world.item.Item item = geigerItem;
+        return player.getInventory().hasAnyMatching(s -> s.is(item));
     }
 }

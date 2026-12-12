@@ -139,7 +139,8 @@ public class MachineBlock extends BaseEntityBlock {
     }
 
     public boolean hasMenu() {
-        return kind != MachineKind.SOLAR_PANEL && kind != MachineKind.BATTERY && kind != MachineKind.POWER_INLET;
+        return kind != MachineKind.SOLAR_PANEL && kind != MachineKind.BATTERY && kind != MachineKind.POWER_INLET
+                && kind != MachineKind.ELECTRIC_STOVE;
     }
 
     @Override

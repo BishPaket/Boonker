@@ -48,6 +48,17 @@ public class BunkerCoreItem extends BlockItem {
             }
             return InteractionResult.FAIL;
         }
+        // ядро ставится только в разрешённом слое высот; проверка на сервере (конфиг серверный)
+        int y = context.getClickedPos().getY();
+        if (!context.getLevel().isClientSide && com.shardsofvoid.bunker.config.BunkerConfig.SPEC.isLoaded()
+                && !com.shardsofvoid.bunker.bunker.ActivationConditions.heightOk(y)) {
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("message.bunker.core.bad_height", y,
+                        com.shardsofvoid.bunker.config.BunkerConfig.BUNKER_CORE_MIN_Y.get(),
+                        com.shardsofvoid.bunker.config.BunkerConfig.BUNKER_CORE_MAX_Y.get()).withStyle(ChatFormatting.RED), true);
+            }
+            return InteractionResult.FAIL;
+        }
         return super.place(context);
     }
 

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "MFM",
+    "MKM"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "M": {
+      "item": "bunker:bunker_metal"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "K": {
+      "item": "bunker:power_cable"
+    }
+  },
+  "result": {
+    "id": "bunker:electric_stove",
+    "count": 1
+  }
+}

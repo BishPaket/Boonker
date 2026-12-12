@@ -74,6 +74,9 @@ public final class ModMachines {
     public static final DeferredBlock<MachineBlock> WATER_PURIFIER = machine("water_purifier", MachineKind.WATER_PURIFIER, machine());
 
     public static final DeferredBlock<MachineBlock> METAL_RECYCLER = machine("metal_recycler", MachineKind.METAL_RECYCLER, machine());
+    public static final DeferredBlock<com.shardsofvoid.bunker.block.ElectricStoveBlock> ELECTRIC_STOVE = ModBlocks.BLOCKS.registerBlock(
+            "electric_stove", com.shardsofvoid.bunker.block.ElectricStoveBlock::new,
+            machine().lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 7 : 0));
 
     // ---------------------------------------------------------------- пульт проектирования
     public static final DeferredBlock<com.shardsofvoid.bunker.block.BunkerPlannerBlock> BUNKER_PLANNER = ModBlocks.BLOCKS.registerBlock(
@@ -98,6 +101,7 @@ public final class ModMachines {
     public static final DeferredItem<BlockItem> AIR_FILTER_UNIT_ITEM = ModItems.ITEMS.registerSimpleBlockItem("air_filter_unit", AIR_FILTER_UNIT);
     public static final DeferredItem<BlockItem> WATER_PURIFIER_ITEM = ModItems.ITEMS.registerSimpleBlockItem("water_purifier", WATER_PURIFIER);
     public static final DeferredItem<BlockItem> METAL_RECYCLER_ITEM = ModItems.ITEMS.registerSimpleBlockItem("metal_recycler", METAL_RECYCLER);
+    public static final DeferredItem<BlockItem> ELECTRIC_STOVE_ITEM = ModItems.ITEMS.registerSimpleBlockItem("electric_stove", ELECTRIC_STOVE);
     public static final DeferredItem<com.shardsofvoid.bunker.item.BunkerPlannerItem> BUNKER_PLANNER_ITEM = ModItems.ITEMS.registerItem(
             "bunker_planner", p -> new com.shardsofvoid.bunker.item.BunkerPlannerItem(BUNKER_PLANNER.get(), p));
 
@@ -129,6 +133,8 @@ public final class ModMachines {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.shardsofvoid.bunker.energy.MetalRecyclerBlockEntity>> METAL_RECYCLER_BE =
             be("metal_recycler", com.shardsofvoid.bunker.energy.MetalRecyclerBlockEntity::new, METAL_RECYCLER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.shardsofvoid.bunker.energy.ElectricStoveBlockEntity>> ELECTRIC_STOVE_BE =
+            be("electric_stove", com.shardsofvoid.bunker.energy.ElectricStoveBlockEntity::new, ELECTRIC_STOVE);
 
     @SuppressWarnings("DataFlowIssue")
     private static <T extends BunkerMachineBlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> be(
@@ -147,6 +153,7 @@ public final class ModMachines {
             case AIR_FILTER_UNIT -> new AirFilterUnitBlockEntity(pos, state);
             case WATER_PURIFIER -> new WaterPurifierBlockEntity(pos, state);
             case METAL_RECYCLER -> new com.shardsofvoid.bunker.energy.MetalRecyclerBlockEntity(pos, state);
+            case ELECTRIC_STOVE -> new com.shardsofvoid.bunker.energy.ElectricStoveBlockEntity(pos, state);
         };
     }
 
@@ -162,7 +169,7 @@ public final class ModMachines {
     public static void creativeItems(net.minecraft.world.item.CreativeModeTab.Output out) {
         for (DeferredItem<? extends Item> item : List.of(BUNKER_DOOR_ITEM, BUNKER_HATCH_ITEM, POWER_CABLE_ITEM, FURNACE_GENERATOR_ITEM,
                 SOLAR_PANEL_ITEM, BATTERY_ITEM, CELL_RACK_ITEM, POWER_INLET_ITEM, SUIT_STATION_ITEM, AIR_FILTER_UNIT_ITEM,
-                WATER_PURIFIER_ITEM, METAL_RECYCLER_ITEM, BUNKER_PLANNER_ITEM, ENERGY_CELL, ACTIVATED_CARBON, AIR_FILTER_CARTRIDGE, WATER_FILTER_CARTRIDGE)) {
+                WATER_PURIFIER_ITEM, METAL_RECYCLER_ITEM, ELECTRIC_STOVE_ITEM, BUNKER_PLANNER_ITEM, ENERGY_CELL, ACTIVATED_CARBON, AIR_FILTER_CARTRIDGE, WATER_FILTER_CARTRIDGE)) {
             out.accept(item.get());
         }
         ItemStack full = new ItemStack(ENERGY_CELL.get());

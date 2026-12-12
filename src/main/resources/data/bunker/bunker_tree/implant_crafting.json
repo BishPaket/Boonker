@@ -1,0 +1,19 @@
+{
+  "tab": "implant",
+  "icon": "minecraft:crafting_table",
+  "x": 1,
+  "y": 0,
+  "order": 120,
+  "stations": ["*"],
+  "base": {},
+  "levels": [
+    {
+      "cost": [
+        {"item": "bunker:bunker_metal", "count": 24},
+        {"item": "minecraft:iron_ingot", "count": 16},
+        {"item": "minecraft:gold_ingot", "count": 8}
+      ],
+      "requires": {"core_power": 2}
+    }
+  ]
+}

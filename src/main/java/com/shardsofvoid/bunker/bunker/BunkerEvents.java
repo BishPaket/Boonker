@@ -53,6 +53,29 @@ public final class BunkerEvents {
             giveStarterKit(player);
             player.setData(ModAttachments.STARTER_KIT_GIVEN, true);
         }
+        if (BunkerConfig.STARTER_KIT_ENABLED.get() && !player.getData(ModAttachments.STARTER_ANTIRADS_GIVEN)) {
+            giveAntirads(player);
+            player.setData(ModAttachments.STARTER_ANTIRADS_GIVEN, true);
+        }
+    }
+
+    /** Антирады при первом входе (bunker.starterKit.antirads, по умолчанию 3 × wastelands:rad_away). */
+    public static void giveAntirads(ServerPlayer player) {
+        int count = BunkerConfig.STARTER_KIT_ANTIRADS.get();
+        if (count <= 0) return;
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(BunkerConfig.STARTER_KIT_ANTIRAD_ITEM.get());
+        var item = id == null ? java.util.Optional.<net.minecraft.world.item.Item>empty()
+                : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id);
+        if (item.isEmpty() || item.get() == net.minecraft.world.item.Items.AIR) {
+            com.shardsofvoid.bunker.BunkerMod.LOGGER.warn("Стартовый набор: нет предмета антирада {}", id);
+            return;
+        }
+        ItemStack stack = new ItemStack(item.get(), count);
+        Component name = stack.getHoverName();
+        if (!player.getInventory().add(stack)) {
+            BunkerManager.dropForOwner(player.serverLevel(), player.blockPosition(), stack, player.getUUID());
+        }
+        player.sendSystemMessage(Component.translatable("message.bunker.starter_antirads", count, name).withStyle(ChatFormatting.YELLOW));
     }
 
     /** Металла на оболочку стандартного ядра: оболочка базовой области минус само ядро и гермодверь (2 блока) в стене. */

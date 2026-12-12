@@ -47,15 +47,6 @@ public final class GeigerClicker {
     }
 
     private static boolean hasCounter(Player player) {
-        String id = BunkerConfig.SPEC.isLoaded() ? BunkerConfig.RADIATION_GEIGER_ITEM.get() : "wastelands:geiger_counter";
-        if (id == null || id.isBlank()) return true;
-        if (!id.equals(cachedId)) {
-            cachedId = id;
-            ResourceLocation rl = ResourceLocation.tryParse(id.trim());
-            cachedItem = rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
-        }
-        if (cachedItem == Items.AIR) return false; // мода со счётчиком нет — щелчков тоже нет
-        Item item = cachedItem;
-        return player.getInventory().hasAnyMatching(s -> s.is(item));
+        return com.shardsofvoid.bunker.radiation.RadiationSystem.hasGeiger(player);
     }
 }

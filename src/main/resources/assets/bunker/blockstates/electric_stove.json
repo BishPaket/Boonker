@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=north,indicator=idle,lit=false": {
+      "model": "bunker:block/electric_stove_idle"
+    },
+    "facing=north,indicator=idle,lit=true": {
+      "model": "bunker:block/electric_stove_idle_lit"
+    },
+    "facing=north,indicator=on,lit=false": {
+      "model": "bunker:block/electric_stove_on"
+    },
+    "facing=north,indicator=on,lit=true": {
+      "model": "bunker:block/electric_stove_on_lit"
+    },
+    "facing=north,indicator=excess,lit=false": {
+      "model": "bunker:block/electric_stove_excess"
+    },
+    "facing=north,indicator=excess,lit=true": {
+      "model": "bunker:block/electric_stove_excess_lit"
+    },
+    "facing=east,indicator=idle,lit=false": {
+      "model": "bunker:block/electric_stove_idle",
+      "y": 90
+    },
+    "facing=east,indicator=idle,lit=true": {
+      "model": "bunker:block/electric_stove_idle_lit",
+      "y": 90
+    },
+    "facing=east,indicator=on,lit=false": {
+      "model": "bunker:block/electric_stove_on",
+      "y": 90
+    },
+    "facing=east,indicator=on,lit=true": {
+      "model": "bunker:block/electric_stove_on_lit",
+      "y": 90
+    },
+    "facing=east,indicator=excess,lit=false": {
+      "model": "bunker:block/electric_stove_excess",
+      "y": 90
+    },
+    "facing=east,indicator=excess,lit=true": {
+      "model": "bunker:block/electric_stove_excess_lit",
+      "y": 90
+    },
+    "facing=south,indicator=idle,lit=false": {
+      "model": "bunker:block/electric_stove_idle",
+      "y": 180
+    },
+    "facing=south,indicator=idle,lit=true": {
+      "model": "bunker:block/electric_stove_idle_lit",
+      "y": 180
+    },
+    "facing=south,indicator=on,lit=false": {
+      "model": "bunker:block/electric_stove_on",
+      "y": 180
+    },
+    "facing=south,indicator=on,lit=true": {
+      "model": "bunker:block/electric_stove_on_lit",
+      "y": 180
+    },
+    "facing=south,indicator=excess,lit=false": {
+      "model": "bunker:block/electric_stove_excess",
+      "y": 180
+    },
+    "facing=south,indicator=excess,lit=true": {
+      "model": "bunker:block/electric_stove_excess_lit",
+      "y": 180
+    },
+    "facing=west,indicator=idle,lit=false": {
+      "model": "bunker:block/electric_stove_idle",
+      "y": 270
+    },
+    "facing=west,indicator=idle,lit=true": {
+      "model": "bunker:block/electric_stove_idle_lit",
+      "y": 270
+    },
+    "facing=west,indicator=on,lit=false": {
+      "model": "bunker:block/electric_stove_on",
+      "y": 270
+    },
+    "facing=west,indicator=on,lit=true": {
+      "model": "bunker:block/electric_stove_on_lit",
+      "y": 270
+    },
+    "facing=west,indicator=excess,lit=false": {
+      "model": "bunker:block/electric_stove_excess",
+      "y": 270
+    },
+    "facing=west,indicator=excess,lit=true": {
+      "model": "bunker:block/electric_stove_excess_lit",
+      "y": 270
+    }
+  }
+}
